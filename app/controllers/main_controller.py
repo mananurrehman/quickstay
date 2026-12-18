@@ -1,4 +1,10 @@
-from app.models import Room, Booking
+from datetime import timedelta
+from flask import current_app
+from app.extensions import db
+from app.models import Room, Booking, Inquiry, Review
+from app.notifications import commit_notice
+from app.time_utils import utc_now
+from app.utils import validate_email
 from app.stays import price, stay, today
 from flask import Blueprint, render_template, request, flash, redirect, url_for, abort
 
@@ -13,7 +19,11 @@ def hotel_date():
 @main.route('/')
 def home():
     featured = Room.query.filter_by(status='available', currency='PKR').order_by(Room.rating.desc(), Room.id).limit(3).all()
-    return render_template('main/home.html', rooms=featured)
+    comments = (Review.query.join(Room).options(db.joinedload(Review.room))
+                .filter(Review.hidden.is_(False), Review.booking_id.isnot(None), Review.comment != '',
+                        Room.status == 'available', Room.currency == 'PKR')
+                .order_by(Review.id.desc()).limit(3).all())
+    return render_template('main/home.html', rooms=featured, comments=comments)
 
 
 # ==================== ABOUT ====================
@@ -27,26 +37,28 @@ def about():
 # ==================== CONTACT ====================
 @main.route('/contact', methods=['GET', 'POST'])
 def contact():
-    try:
-        if request.method == 'POST':
-            name = request.form.get('name', '').strip()
-            email = request.form.get('email', '').strip()
-            subject = request.form.get('subject', '').strip()
-            message = request.form.get('message', '').strip()
-
-            # Validation
-            if not all([name, email, subject, message]):
-                flash('Please fill in all fields.', 'error')
-                return render_template('main/contact.html')
-
-            # TODO: Send email in later phase
-            flash('Your message has been sent successfully!', 'success')
-            return redirect(url_for('main.contact'))
-
+    if request.method == 'GET':
         return render_template('main/contact.html')
+    limits = {'name': 100, 'email': 120, 'subject': 160, 'message': 4000}
+    fields = {key: request.form.get(key, '').strip() for key in limits}
+    fields['email'] = fields['email'].lower()
+    if (any(not value or len(value) > limits[key] for key, value in fields.items())
+            or not validate_email(fields['email'])[0]):
+        flash('Check the email and complete all fields within their length limits.', 'danger')
+        return render_template('main/contact.html'), 400
+    recent = Inquiry.query.filter(Inquiry.email == fields['email'],
+                                  Inquiry.created_at > utc_now() - timedelta(minutes=10))
+    if recent.count() >= 3:
+        flash('Please wait ten minutes before contacting us again.', 'danger')
+        return render_template('main/contact.html'), 429
+    inquiry = Inquiry(**fields)
+    db.session.add(inquiry)
+    db.session.flush()
+    commit_notice(current_app.config['CONTACT_INBOX'], f'QuickStay inquiry #{inquiry.id}',
+                  f'{inquiry.name} <{inquiry.email}>\n{inquiry.subject}\n\n{inquiry.message}')
+    flash(f'Your inquiry was received. Reference #{inquiry.id}.', 'success')
+    return redirect(url_for('main.contact'), 303)
 
-    except Exception as e:
-        abort(500)
 
 # ==================== FAQ ====================
 @main.route('/faq')

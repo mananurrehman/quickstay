@@ -473,26 +473,7 @@
                     <h3 class="text-sm font-semibold text-content-primary dark:text-content-dark-primary uppercase tracking-wider mb-4">
                         Contact Us
                     </h3>
-                    <ul class="space-y-2.5">
-                        <li class="flex items-center space-x-2">
-                            <i data-lucide="mail" class="w-4 h-4 text-brand dark:text-brand-light flex-shrink-0"></i>
-                            <span class="text-sm text-content-secondary dark:text-content-dark-secondary">
-                                info@quickstay.com
-                            </span>
-                        </li>
-                        <li class="flex items-center space-x-2">
-                            <i data-lucide="phone" class="w-4 h-4 text-brand dark:text-brand-light flex-shrink-0"></i>
-                            <span class="text-sm text-content-secondary dark:text-content-dark-secondary">
-                                +1 (555) 123-4567
-                            </span>
-                        </li>
-                        <li class="flex items-start space-x-2">
-                            <i data-lucide="map-pin" class="w-4 h-4 text-brand dark:text-brand-light flex-shrink-0 mt-0.5"></i>
-                            <span class="text-sm text-content-secondary dark:text-content-dark-secondary">
-                                123 Hotel Street,<br>New York, NY 10001
-                            </span>
-                        </li>
-                    </ul>
+                    <a href="{{ url_for('main.contact') }}" class="text-sm font-medium text-brand dark:text-brand-light hover:underline">Send us a message &rarr;</a>
                 </div>
             </div>
 

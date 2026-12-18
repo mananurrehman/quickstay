@@ -12,6 +12,27 @@
         {% if booking.status == 'rejected' and booking.rejection_reason %}
         <p>Reason &middot; {{ booking.rejection_reason }}</p>
         {% endif %}
+        {% if booking.review %}
+        <p>Your rating &middot; {{ booking.review.rating }}/5{% if booking.review.hidden %} (hidden){% endif %}</p>
+        {% elif booking.status == 'confirmed' and booking.check_out_date <= hotel_today %}
+        <details>
+            <summary class="cursor-pointer font-semibold text-brand dark:text-brand-light">Review your stay</summary>
+            <form method="post" class="space-y-3 mt-4" action="{{ url_for('booking.review',booking_id=booking.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label>Rating
+                    <select required name="rating" class="rounded-lg p-2 bg-bg-main dark:bg-bg-dark-main">
+                        <option value="">Choose a score</option>
+                        {% for n in [5,4,3,2,1] %}<option value="{{ n }}">{{ n }} / 5</option>{% endfor %}
+                    </select>
+                </label>
+                <label class="block">Public comment (optional)
+                    <textarea class="w-full rounded-lg p-3 bg-bg-main dark:bg-bg-dark-main" rows="3" name="comment" maxlength="1500"></textarea>
+                </label>
+                <p class="text-sm">One public review per stay. Your name and email will stay private.</p>
+                <button class="bg-brand rounded-lg p-3 text-white">Publish review</button>
+            </form>
+        </details>
+        {% endif %}
         {% if booking.can_cancel() %}
         <details>
             <summary class="cursor-pointer text-red-600 dark:text-red-400">Cancel reservation</summary>

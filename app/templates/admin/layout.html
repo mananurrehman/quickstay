@@ -14,7 +14,7 @@
 {% block content %}
 <section class="desk max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-7">
     <nav aria-label="Administration" class="flex flex-wrap gap-1 border-b border-line dark:border-line-dark">
-        {% for view, title in [('dashboard','Overview'), ('rooms','Rooms'), ('bookings','Bookings')] %}
+        {% for view, title in [('dashboard','Overview'), ('rooms','Rooms'), ('bookings','Bookings'), ('customers','Customers'), ('inquiries','Inbox'), ('reviews','Reviews')] %}
         <a href="{{ url_for('admin_dashboard.' ~ view) }}" class="px-4 py-3 text-sm font-semibold border-b-2
             {% if active == view %}border-brand text-brand dark:text-brand-light{% else %}border-transparent{% endif %}">{{ title }}</a>
         {% endfor %}

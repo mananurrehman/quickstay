@@ -88,17 +88,7 @@
                     Need immediate help?
                 </p>
                 <div class="flex flex-wrap items-center justify-center gap-4">
-                    <a href="mailto:info@quickstay.com"
-                       class="flex items-center space-x-1.5 text-sm text-content-secondary dark:text-content-dark-secondary hover:text-brand dark:hover:text-brand-light transition-colors">
-                        <i data-lucide="mail" class="w-4 h-4"></i>
-                        <span>info@quickstay.com</span>
-                    </a>
-                    <span class="text-line dark:text-line-dark">•</span>
-                    <a href="tel:+15551234567"
-                       class="flex items-center space-x-1.5 text-sm text-content-secondary dark:text-content-dark-secondary hover:text-brand dark:hover:text-brand-light transition-colors">
-                        <i data-lucide="phone" class="w-4 h-4"></i>
-                        <span>+1 (555) 123-4567</span>
-                    </a>
+                    <a href="{{ url_for('main.contact') }}" class="text-sm font-medium text-brand dark:text-brand-light hover:underline">Send us a message &rarr;</a>
                 </div>
             </div>
 

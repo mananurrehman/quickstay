@@ -25,53 +25,7 @@
         </div>
     </section>
 
-    <!-- ==================== CONTACT INFO CARDS ==================== -->
-    <section class="py-12 bg-bg-surface dark:bg-bg-dark-surface">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-
-                <!-- Email -->
-                <div class="bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark rounded-xl p-6 text-center space-y-3 hover:shadow-md hover:border-brand/20 dark:hover:border-brand-light/20 transition-all duration-300">
-                    <div class="w-12 h-12 bg-brand/10 dark:bg-brand-light/10 rounded-xl flex items-center justify-center mx-auto">
-                        <i data-lucide="mail" class="w-6 h-6 text-brand dark:text-brand-light"></i>
-                    </div>
-                    <h3 class="text-lg font-semibold text-content-primary dark:text-content-dark-primary">Email</h3>
-                    <p class="text-sm text-content-secondary dark:text-content-dark-secondary">
-                        <a href="mailto:info@quickstay.com">info@quickstay.com</a>
-                    </p>
-                </div>
-
-                <!-- Phone -->
-                <div class="bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark rounded-xl p-6 text-center space-y-3 hover:shadow-md hover:border-brand/20 dark:hover:border-brand-light/20 transition-all duration-300">
-                    <div class="w-12 h-12 bg-emerald-500/10 dark:bg-emerald-400/10 rounded-xl flex items-center justify-center mx-auto">
-                        <i data-lucide="phone" class="w-6 h-6 text-emerald-500 dark:text-emerald-400"></i>
-                    </div>
-                    <h3 class="text-lg font-semibold text-content-primary dark:text-content-dark-primary">Phone</h3>
-                    <p class="text-sm text-content-secondary dark:text-content-dark-secondary">+1 (555) 123-4567</p>
-                </div>
-
-                <!-- Address -->
-                <div class="bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark rounded-xl p-6 text-center space-y-3 hover:shadow-md hover:border-brand/20 dark:hover:border-brand-light/20 transition-all duration-300">
-                    <div class="w-12 h-12 bg-purple-500/10 dark:bg-purple-400/10 rounded-xl flex items-center justify-center mx-auto">
-                        <i data-lucide="map-pin" class="w-6 h-6 text-purple-500 dark:text-purple-400"></i>
-                    </div>
-                    <h3 class="text-lg font-semibold text-content-primary dark:text-content-dark-primary">Address</h3>
-                    <p class="text-sm text-content-secondary dark:text-content-dark-secondary">123 Hotel Street, New York, NY 10001</p>
-                </div>
-
-                <!-- Hours -->
-                <div class="bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark rounded-xl p-6 text-center space-y-3 hover:shadow-md hover:border-brand/20 dark:hover:border-brand-light/20 transition-all duration-300">
-                    <div class="w-12 h-12 bg-amber-500/10 dark:bg-amber-400/10 rounded-xl flex items-center justify-center mx-auto">
-                        <i data-lucide="clock" class="w-6 h-6 text-amber-500 dark:text-amber-400"></i>
-                    </div>
-                    <h3 class="text-lg font-semibold text-content-primary dark:text-content-dark-primary">Working Hours</h3>
-                    <p class="text-sm text-content-secondary dark:text-content-dark-secondary">24/7 Customer Support</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ==================== CONTACT FORM + MAP ==================== -->
+    <!-- ==================== CONTACT FORM ==================== -->
     <section class="py-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid lg:grid-cols-2 gap-12">
@@ -83,7 +37,7 @@
                             Send Us a Message
                         </h2>
                         <p class="text-sm text-content-secondary dark:text-content-dark-secondary">
-                            Fill out the form below and we'll get back to you within 24 hours.
+                            Use an email address where you can receive a reply.
                         </p>
                     </div>
 
@@ -99,7 +53,7 @@
                                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                     <i data-lucide="user" class="w-4 h-4 text-content-secondary dark:text-content-dark-secondary"></i>
                                 </div>
-                                <input type="text" id="name" name="name" required
+                                <input type="text" id="name" name="name" maxlength="100" value="{{ request.form.get('name', '') }}" required
                                        placeholder="Enter your full name"
                                        class="w-full pl-10 pr-4 py-2.5 rounded-lg bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark text-content-primary dark:text-content-dark-primary placeholder-content-secondary dark:placeholder-content-dark-secondary text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand transition-all">
                             </div>
@@ -114,7 +68,7 @@
                                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                     <i data-lucide="mail" class="w-4 h-4 text-content-secondary dark:text-content-dark-secondary"></i>
                                 </div>
-                                <input type="email" id="email" name="email" required
+                                <input type="email" id="email" name="email" maxlength="120" value="{{ request.form.get('email', '') }}" required
                                        placeholder="Enter your email"
                                        class="w-full pl-10 pr-4 py-2.5 rounded-lg bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark text-content-primary dark:text-content-dark-primary placeholder-content-secondary dark:placeholder-content-dark-secondary text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand transition-all">
                             </div>
@@ -129,7 +83,7 @@
                                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                     <i data-lucide="message-square" class="w-4 h-4 text-content-secondary dark:text-content-dark-secondary"></i>
                                 </div>
-                                <input type="text" id="subject" name="subject" required
+                                <input type="text" id="subject" name="subject" maxlength="160" value="{{ request.form.get('subject', '') }}" required
                                        placeholder="What's this about?"
                                        class="w-full pl-10 pr-4 py-2.5 rounded-lg bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark text-content-primary dark:text-content-dark-primary placeholder-content-secondary dark:placeholder-content-dark-secondary text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand transition-all">
                             </div>
@@ -140,9 +94,9 @@
                             <label for="message" class="block text-sm font-medium text-content-primary dark:text-content-dark-primary mb-1.5">
                                 Message <span class="text-red-500">*</span>
                             </label>
-                            <textarea id="message" name="message" rows="5" required
+                            <textarea id="message" name="message" maxlength="4000" rows="5" required
                                       placeholder="Write your message here..."
-                                      class="w-full px-4 py-2.5 rounded-lg bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark text-content-primary dark:text-content-dark-primary placeholder-content-secondary dark:placeholder-content-dark-secondary text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand transition-all resize-none"></textarea>
+                                      class="w-full px-4 py-2.5 rounded-lg bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark text-content-primary dark:text-content-dark-primary placeholder-content-secondary dark:placeholder-content-dark-secondary text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand transition-all resize-none">{{ request.form.get('message','') }}</textarea>
                         </div>
 
                         <!-- Submit Button -->
@@ -154,22 +108,8 @@
                     </form>
                 </div>
 
-                <!-- Right Side: Map + Extra Info -->
+                <!-- Right Side: Help -->
                 <div class="space-y-8">
-
-                    <!-- Map Placeholder -->
-                    <div class="bg-bg-surface dark:bg-bg-dark-surface border border-line dark:border-line-dark rounded-xl overflow-hidden">
-                        <div class="bg-gradient-to-br from-brand/10 to-blue-400/10 dark:from-brand-light/10 dark:to-blue-300/10 h-[300px] flex items-center justify-center">
-                            <div class="text-center space-y-3">
-                                <div class="w-16 h-16 bg-brand/10 dark:bg-brand-light/10 rounded-full flex items-center justify-center mx-auto">
-                                    <i data-lucide="map" class="w-8 h-8 text-brand dark:text-brand-light"></i>
-                                </div>
-                                <p class="text-sm text-content-secondary dark:text-content-dark-secondary">
-                                    123 Hotel Street, New York, NY 10001
-                                </p>
-                            </div>
-                        </div>
-                    </div>
 
                     <!-- FAQ Shortcut -->
                     <div class="bg-bg-surface dark:bg-bg-dark-surface border border-line dark:border-line-dark rounded-xl p-6 space-y-4">
@@ -201,15 +141,11 @@
                             </div>
                             <div class="space-y-2">
                                 <h3 class="text-lg font-semibold text-content-primary dark:text-content-dark-primary">
-                                    Quick Response Time
+                                    About your reservation
                                 </h3>
                                 <p class="text-sm text-content-secondary dark:text-content-dark-secondary">
-                                    We typically respond within 24 hours. For urgent matters, please call us directly.
+                                    Include your booking number and stay dates so we can find your reservation. Never include passwords, verification codes or payment details.
                                 </p>
-                                <div class="flex items-center space-x-2">
-                                    <div class="w-2 h-2 bg-state-success rounded-full animate-pulse"></div>
-                                    <span class="text-sm text-state-success font-medium">Currently Online</span>
-                                </div>
                             </div>
                         </div>
                     </div>
