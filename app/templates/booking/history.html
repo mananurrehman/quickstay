@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<section class="max-w-3xl mx-auto px-5 py-14 space-y-5">
+    <h1 class="text-3xl font-bold">My bookings</h1>
+    {% for booking in bookings %}
+    <article class="rounded-xl p-6 border border-line dark:border-line-dark bg-bg-surface dark:bg-bg-dark-surface space-y-3">
+        <p class="text-sm text-brand dark:text-brand-light">#{{ booking.id }} ? {{ booking.status|capitalize }}</p>
+        <h2 class="text-xl font-semibold">{{ booking.room.name }}</h2>
+        <p>{{ booking.check_in_date }} ? {{ booking.check_out_date }} ? Guests {{ booking.guests_count }}</p>
+        <p class="font-semibold">${{ booking.total_price }} USD total</p>
+        {% if booking.can_cancel() %}
+        <details>
+            <summary class="cursor-pointer text-red-600 dark:text-red-400">Cancel reservation</summary>
+            <form class="mt-3" method="post" action="{{ url_for('booking.cancel', booking_id=booking.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <p>This will release the room for other guests.</p>
+                <button class="mt-3 rounded-lg px-4 py-2 bg-red-600 text-white">Confirm cancellation</button>
+            </form>
+        </details>
+        {% endif %}
+    </article>
+    {% else %}
+    <p>You have no reservations yet.</p>
+    {% endfor %}
+    <a class="inline-block text-brand dark:text-brand-light" href="{{ url_for('main.rooms') }}">Browse rooms ?</a>
+</section>
+{% endblock %}

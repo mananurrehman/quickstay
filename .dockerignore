@@ -41,5 +41,5 @@ Thumbs.db
 # Documentation
 *.md
 
-# Database migrations (will be generated inside container)
-migrations/
+.venv/
+updations.txt

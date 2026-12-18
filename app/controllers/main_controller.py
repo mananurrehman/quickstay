@@ -1,14 +1,20 @@
+from app.models import Room, Booking
+from app.stays import price, stay, today
 from flask import Blueprint, render_template, request, flash, redirect, url_for, abort
 
 main = Blueprint('main', __name__)
 
 # ==================== HOME ====================
+@main.app_context_processor
+def hotel_date():
+    return {'hotel_today': today()}
+
+
 @main.route('/')
 def home():
-    try:
-        return render_template('main/home.html')
-    except Exception as e:
-        abort(500)
+    featured = Room.query.filter_by(status='available').order_by(Room.rating.desc(), Room.id).limit(3).all()
+    return render_template('main/home.html', rooms=featured)
+
 
 # ==================== ABOUT ====================
 @main.route('/about')
@@ -53,10 +59,27 @@ def faq():
 # ==================== ROOMS (Public Listing) ====================
 @main.route('/rooms')
 def rooms():
+    args = request.args
     try:
-        return render_template('main/rooms.html')
-    except Exception as e:
-        abort(500)
+        start, end, guests = stay(args, optional=True)
+        low, high = price(args.get('min_price')), price(args.get('max_price'))
+        if low is not None and high is not None and low > high:
+            raise ValueError('Minimum price cannot exceed maximum price.')
+    except ValueError as error:
+        return render_template('main/rooms.html', rooms=[], error=str(error)), 400
+
+    query = Room.query.filter(Room.status == 'available', Room.max_guests >= guests)
+    if args.getlist('room_type'):
+        query = query.filter(Room.room_type.in_(args.getlist('room_type')))
+    if low is not None:
+        query = query.filter(Room.price_per_night >= low)
+    if high is not None:
+        query = query.filter(Room.price_per_night <= high)
+    if start:
+        query = query.filter(~Room.bookings.any(Booking.overlaps(start, end)))
+    return render_template('main/rooms.html', rooms=query.order_by(Room.id).all(),
+                           start=start, end=end, guests=guests)
+
 
 # ==================== PRIVACY POLICY ====================
 @main.route('/privacy')

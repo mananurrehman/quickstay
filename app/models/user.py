@@ -1,4 +1,6 @@
-from datetime import datetime
+import hmac
+from flask import current_app
+from app.time_utils import utc_now
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin
 from app.extensions import db, login_manager
@@ -24,12 +26,14 @@ class User(UserMixin, db.Model):
     is_active = db.Column(db.Boolean, default=True, nullable=False)
 
     # OTP for password reset
-    otp_code = db.Column(db.String(6), nullable=True)
+    reset_token = db.Column(db.String(64), unique=True)
+    otp_digest = db.Column(db.String(64))
+    otp_attempts = db.Column(db.Integer)
     otp_expires_at = db.Column(db.DateTime, nullable=True)
 
     # Timestamp 
-    create_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    create_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    updated_at = db.Column(db.DateTime, default=utc_now, onupdate=utc_now)
 
     # Relationships (with other tables)
     bookings = db.relationship('Booking', backref='user', lazy='dynamic')
@@ -37,9 +41,18 @@ class User(UserMixin, db.Model):
 
     # Passwords Methods 
 
+    def get_id(self):
+        """Invalidate login and remember cookies when the password changes."""
+        key = current_app.secret_key
+        if isinstance(key, str):
+            key = key.encode()
+        tag = hmac.digest(key, f'login:{self.id}:{self.password_hash}'.encode(), 'sha256')
+        return f'{self.id}.{tag.hex()}'
+
     def set_password(self, password):
         try:
             self.password_hash = generate_password_hash(password)
+            self.clear_reset()
         except Exception as e:
             raise ValueError(f"Error setting password{str(e)}")
     
@@ -55,29 +68,9 @@ class User(UserMixin, db.Model):
     def is_blocked(self):
         return not self.is_active
     
-    # -- OTP Methods -- 
-    def set_otp(self, otp_code):
-        try:
-            from datetime import timedelta
-            self.otp_code = otp_code
-            self.otp_expires_at = datetime.utcnow() + timedelta(minutes=10)
-        except Exception as e: 
-            raise ValueError(f"Error setting OTP: {str(e)}")
-    
-    def verify_otp(self, otp_code):
-        try:
-            if self.otp_code is None or self.otp_expires_at is None:
-                return False
-            if datetime.utcnow() > self.otp_expires_at:
-                return False
-            return self.otp_code == otp_code
-        except Exception as e:
-            return False
-        
-    def clear_otp(self):
-        self.otp_code = None
-        self.otp_expires_at = None
-    
+    def clear_reset(self):
+        self.reset_token = self.otp_digest = self.otp_expires_at = self.otp_attempts = None
+
     # -- Profile Methods -- 
     def get_full_name(self):
         if self.last_name:

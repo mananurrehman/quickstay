@@ -1,6 +1,7 @@
 import re
-import random
+import secrets
 import string
+from markupsafe import escape
 from flask import flash, url_for
 from flask_mail import Message
 from app.extensions import mail
@@ -76,7 +77,7 @@ def validate_username(username):
 
 def generate_otp(length=6):
     """Generate a random OTP code"""
-    return ''.join(random.choices(string.digits, k=length))
+    return ''.join(secrets.choice(string.digits) for _ in range(length))
 
 
 # ============== EMAIL FUNCTIONS ==============
@@ -103,7 +104,7 @@ def send_otp_email(email, otp_code, username):
         <body>
             <div class="container">
                 <h2>Password Reset Request</h2>
-                <p>Hello {username},</p>
+                <p>Hello {escape(username)},</p>
                 <p>You requested to reset your password. Use the OTP code below:</p>
                 
                 <div class="otp-box">{otp_code}</div>
@@ -153,7 +154,7 @@ def send_welcome_email(email, username):
                     <h1>Welcome to QuickStay!</h1>
                 </div>
                 <div class="content">
-                    <p>Hello {username},</p>
+                    <p>Hello {escape(username)},</p>
                     <p>Thank you for registering with QuickStay. Your account has been successfully created!</p>
                     <p>You can now:</p>
                     <ul>
@@ -181,14 +182,14 @@ def send_welcome_email(email, username):
 def send_password_reset_confirmation_email(email, username):
     """Send confirmation email after password reset"""
     try:
-        from datetime import datetime
+        from app.time_utils import utc_now
         
         msg = Message(
             subject='QuickStay - Password Reset Successful',
             recipients=[email]
         )
         
-        current_time = datetime.utcnow().strftime('%B %d, %Y at %I:%M %p UTC')
+        current_time = utc_now().strftime('%B %d, %Y at %I:%M %p UTC')
         
         msg.html = f"""
         <!DOCTYPE html>
@@ -213,7 +214,7 @@ def send_password_reset_confirmation_email(email, username):
                     <h1>Password Reset Successful</h1>
                 </div>
                 <div class="content">
-                    <p>Hello {username},</p>
+                    <p>Hello {escape(username)},</p>
                     
                     <p>Your password has been successfully reset on <strong>{current_time}</strong>.</p>
                     

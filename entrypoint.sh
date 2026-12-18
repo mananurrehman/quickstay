@@ -26,28 +26,9 @@ except Exception:
 done
 echo "✅ Database connected!"
 
-# ========== RUN MIGRATIONS ==========
-echo "🗄️ Running migrations..."
-python -c "
-try:
-    from app import create_app
-    from flask_migrate import upgrade
-    import os
+# Apply the versioned constraints before accepting requests.
+flask --app run db upgrade || exit 1
 
-    app = create_app('production')
-    with app.app_context():
-        if os.path.exists('migrations'):
-            upgrade()
-            print('✅ Migrations applied!')
-        else:
-            from app.extensions import db
-            db.create_all()
-            print('✅ Tables created (no migrations folder)')
-except Exception as e:
-    print(f'⚠️ Migration note: {e}')
-"
-
-# ========== START FLASK ==========
 echo "🌐 Starting Flask..."
 echo "=========================================="
 exec python run.py

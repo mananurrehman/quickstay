@@ -1,8 +1,12 @@
-from datetime import datetime
+from app.stays import today as today_at_hotel
+from app.time_utils import utc_now
 from app.extensions import db
 
 class Booking(db.Model):
     __tablename__ = 'bookings'
+    __table_args__ = (db.Index('ix_booking_history', 'user_id', 'created_at'),
+                      db.CheckConstraint('check_out_date > check_in_date AND guests_count > 0 AND total_price >= 0',
+                                         name='valid_stay'))
 
     # Primary Key
     id = db.Column(db.Integer, primary_key=True)
@@ -15,7 +19,7 @@ class Booking(db.Model):
     check_in_date = db.Column(db.Date, nullable=False)
     check_out_date = db.Column(db.Date, nullable=False)
     guests_count = db.Column(db.Integer, nullable=False, default=1)
-    total_price = db.Column(db.Float, nullable=False)
+    total_price = db.Column(db.Numeric(20, 2), nullable=False)
 
     # Status
     status = db.Column(db.String(20), default='pending', nullable=False)
@@ -25,8 +29,13 @@ class Booking(db.Model):
     rejection_reason = db.Column(db.Text, nullable=True)
 
     # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    updated_at = db.Column(db.DateTime, default=utc_now, onupdate=utc_now)
+
+    @classmethod
+    def overlaps(cls, start, end):
+        return (cls.status.in_(['pending', 'confirmed']) &
+                (cls.check_in_date < end) & (cls.check_out_date > start))
 
     # --- Calculation Methods ---
     def calculate_nights(self):
@@ -48,7 +57,7 @@ class Booking(db.Model):
     # --- Validation Methods ---
     def validate_dates(self):
         try:
-            today = datetime.utcnow().date()
+            today = today_at_hotel()
 
             # Rule 1: Cannot book past dates
             if self.check_in_date < today:
@@ -70,14 +79,14 @@ class Booking(db.Model):
     # --- Status Methods ---
     def is_upcoming(self):
         try:
-            today = datetime.utcnow().date()
+            today = today_at_hotel()
             return self.status in ['confirmed', 'pending'] and self.check_in_date >= today
         except Exception as e:
             return False
 
     def is_past(self):
         try:
-            today = datetime.utcnow().date()
+            today = today_at_hotel()
             return self.check_out_date < today
         except Exception as e:
             return False
@@ -87,7 +96,7 @@ class Booking(db.Model):
 
     def can_cancel(self):
         try:
-            today = datetime.utcnow().date()
+            today = today_at_hotel()
             return (
                 self.status in ['confirmed', 'pending']
                 and self.check_in_date > today

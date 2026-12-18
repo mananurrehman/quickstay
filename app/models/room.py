@@ -1,8 +1,9 @@
-from datetime import datetime
+from app.time_utils import utc_now
 from app.extensions import db
 
 class Room(db.Model):
     __tablename__ = 'rooms'
+    __table_args__ = (db.CheckConstraint('price_per_night >= 0 AND max_guests > 0', name='valid_inventory'),)
     # ID
     id = db.Column(db.Integer, primary_key=True)
 
@@ -13,7 +14,7 @@ class Room(db.Model):
     description = db.Column(db.Text, nullable=True)
 
     # Pricing & Capacity
-    price_per_night = db.Column(db.Float, nullable=False)
+    price_per_night = db.Column(db.Numeric(12, 2), nullable=False)
     max_guests = db.Column(db.Integer, nullable=False, default=2)
     room_size = db.Column(db.String(20), nullable=True)  # e.g., "35 sqm"
 
@@ -31,8 +32,8 @@ class Room(db.Model):
     rating = db.Column(db.Float, default=0.0)
 
     #TimeStamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    updated_at = db.Column(db.DateTime, default=utc_now, onupdate=utc_now)
 
     # Relationship
     bookings = db.relationship('Booking', backref='room', lazy='dynamic')
@@ -76,16 +77,10 @@ class Room(db.Model):
             return False
 
     def is_available_for_dates(self, check_in, check_out):
-        try:
-            from app.models.bookings import Booking
-            conflicting = self.bookings.filter(
-                Booking.status.in_(['confirmed', 'pending']),
-                Booking.check_in_date < check_out,
-                Booking.check_out_date > check_in
-            ).count()
-            return conflicting == 0
-        except Exception as e:
-            return False
+        from app.models.bookings import Booking
+        return self.is_available() and not self.bookings.filter(
+            Booking.overlaps(check_in, check_out)
+        ).first()
 
     # Rating
     def update_rating(self):

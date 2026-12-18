@@ -4,8 +4,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Config:
+    HOTEL_TIMEZONE = os.getenv('HOTEL_TIMEZONE', 'UTC')
     # Security
-    SECRET_KEY = os.getenv('SECRET_KEY', 'fallback-secret-key')
+    SECRET_KEY = os.getenv('SECRET_KEY')
 
     # Database 
     SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL')
@@ -23,6 +24,7 @@ class Config:
     PERMANENT_SESSION_LIFETIME = 1800 # 30 minutes
 
 class DevelopmentConfig(Config):
+    SECRET_KEY = Config.SECRET_KEY or os.urandom(32)
     DEBUG = True
 
 class ProductionConfig(Config):
@@ -30,6 +32,7 @@ class ProductionConfig(Config):
 
 class TestingConfig(Config):
     TESTING = True
+    SECRET_KEY = 'testing-only'
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:' 
     
 config = {

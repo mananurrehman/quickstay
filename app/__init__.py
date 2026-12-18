@@ -1,3 +1,5 @@
+import hmac
+
 from flask import Flask, render_template
 from .config import config
 from .extensions import db, migrate, login_manager, mail, csrf
@@ -13,6 +15,9 @@ def create_app(config_name='default'):
 
     # 2. Load config
     app.config.from_object(config[config_name])
+
+    if not app.secret_key:
+        raise RuntimeError("Set SECRET_KEY before starting QuickStay")
 
     # 3. Initialize extensions
     db.init_app(app)
@@ -34,26 +39,28 @@ def create_app(config_name='default'):
     with app.app_context():
         from . import models
 
+    if config_name == 'development':
+        from .demo import seed_rooms
+        app.cli.add_command(seed_rooms)
+
     return app
 
 
 def _register_blueprints(app):
     """Register all blueprints (controllers)"""
-    try:
-        from .controllers.main_controller import main
-        from .controllers.auth_controller import auth
-        from .controllers.profile_controller import profile
-        from .controllers.booking_controller import booking
-        from .controllers.admin.dashboard_controller import admin_dashboard
+    from .controllers.main_controller import main
+    from .controllers.auth_controller import auth
+    from .controllers.recovery import recovery
+    from .controllers.profile_controller import profile
+    from .controllers.booking_controller import booking
+    from .controllers.admin.dashboard_controller import admin_dashboard
 
-        app.register_blueprint(main)
-        app.register_blueprint(auth)
-        app.register_blueprint(profile)
-        app.register_blueprint(booking)
-        app.register_blueprint(admin_dashboard)
-
-    except Exception as e:
-        print(f"Error registering blueprints: {e}")
+    app.register_blueprint(main)
+    app.register_blueprint(auth)
+    app.register_blueprint(recovery)
+    app.register_blueprint(profile)
+    app.register_blueprint(booking)
+    app.register_blueprint(admin_dashboard)
 
 
 def _register_error_handlers(app):
@@ -76,8 +83,11 @@ def _setup_login_manager():
 
     @login_manager.user_loader
     def load_user(user_id):
-        try:
-            from .models.user import User
-            return User.query.get(int(user_id))
-        except Exception as e:
+        from .models.user import User
+        identifier, _, signature = user_id.partition('.')
+        if not identifier.isdigit() or not signature:
             return None
+        user = db.session.get(User, int(identifier))
+        if user and user.is_active and hmac.compare_digest(user.get_id(), user_id):
+            return user
+        return None

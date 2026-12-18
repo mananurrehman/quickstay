@@ -1,3 +1,9 @@
+// Temporary pause. Remove this guard to resume the pipeline.
+if (true) {
+    echo "QuickStay pipeline paused"
+    return
+}
+
 pipeline {
     agent any
 

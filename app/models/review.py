@@ -1,4 +1,4 @@
-from datetime import datetime
+from app.time_utils import utc_now
 from app.extensions import db
 
 class Review(db.Model):
@@ -16,7 +16,7 @@ class Review(db.Model):
     comment = db.Column(db.Text, nullable=True)
 
     # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
 
     # --- Validation ---
 
