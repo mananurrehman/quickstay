@@ -1,16 +1,15 @@
-version: '3.8'
-
 services:
   # ========== FLASK APP ==========
   web:
-    image: mananurrehman/quickstay:latest
+    build: .
     container_name: quickstay-web
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     env_file:
       - .env.production
     environment:
-      - DATABASE_URL=postgresql://quickstay_user:quickstay123@db:5432/quickstay
+      - FLASK_ENV=production
+      - DATABASE_URL=postgresql://quickstay_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}@db:5432/quickstay
     volumes:
       - upload_data:/app/app/static/images/rooms/uploads
     depends_on:
@@ -27,9 +26,7 @@ services:
     environment:
       - POSTGRES_DB=quickstay
       - POSTGRES_USER=quickstay_user
-      - POSTGRES_PASSWORD=quickstay123
-    ports:
-      - "5432:5432"
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

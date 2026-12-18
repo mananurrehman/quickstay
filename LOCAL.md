@@ -70,3 +70,9 @@ Optional public hotel details are read from `HOTEL_ADDRESS`, `HOTEL_PHONE` and `
 - **Overview** shows a day, seven days starting at the selected date, or the containing calendar month. The chart and report CSV allocate confirmed PKR bookings by night. The full confirmed booking total at the top of the dashboard covers current and future stays and does not change with the chart filters.
 - Occupancy uses the current room count for all dates, including offline rooms. Historical inventory changes are not tracked. **Bookings > Export CSV** respects the selected filters and excludes customer contact details.
 - Local image credits are listed in app/static/images/rooms/demo/sources.txt. The original demo room names and IDs remain in PostgreSQL.
+
+## Account verification and audit history
+
+Rebuild after Phase 5A using the command above. Register at http://localhost:5000/auth/register and read the code at http://localhost:8025. Enter it in the original browser tab. Existing accounts do not need to register again.
+
+Visit http://localhost:5000/admin/audit as an admin to review changes. Finish verification before promoting a new account. Promotion ends the previous login session. The preview uses HTTP and private Mailpit SMTP without production credentials.

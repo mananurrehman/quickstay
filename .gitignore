@@ -42,3 +42,8 @@ structure.txt
 # Local Docker secrets
 .env.local
 .local-logins
+
+# Secrets for non-local deployments
+.env.*
+!.env.example
+*.dump

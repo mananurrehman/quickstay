@@ -1,0 +1,18 @@
+{% extends 'admin/layout.html' %}
+{% set heading = 'Audit log' %}
+{% set active = 'audit_log' %}
+{% set placeholder = 'Admin username, action or record number' %}
+{% block workspace %}
+<p class="dim">Administrative changes and exports recorded since logging was enabled. Times use {{ config.HOTEL_TIMEZONE }}.</p>
+<section class="panel divide-y divide-line dark:divide-line-dark">
+    {% for event in page.items %}
+    <article class="row">
+        <div>
+            <h2 class="font-semibold">{{ event.action|capitalize }} &middot; {{ event.target }}{% if event.target_id %} #{{ event.target_id }}{% endif %}</h2>
+            <p class="muted break-all">{% if event.actor_id %}{{ actors.get(event.actor_id, 'Former administrator') }} (#{{ event.actor_id }}){% else %}Management CLI{% endif %}</p>
+        </div>
+        <p class="muted">{{ event.created_at|localtime }}</p>
+    </article>
+    {% else %}<p class="p-6">No events in this view.</p>{% endfor %}
+</section>
+{% endblock %}

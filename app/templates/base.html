@@ -128,7 +128,10 @@
         <details id="account"><summary class="btn" aria-label="Account menu"><span>{{ current_user.first_name|truncate(14) }}</span> <i data-lucide="chevron-down"></i></summary>
         <div class="dropdown">
             {% if current_user.is_admin() %}<a href="/admin/dashboard">Administration</a>{% endif %}
-            <a href="/bookings/">My bookings</a><a href="/profile/">My profile</a><a href="{{ url_for('auth.logout') }}">Sign out</a>
+            <a href="/bookings/">My bookings</a><a href="/profile/">My profile</a><form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="p-3 text-red-600 dark:text-red-400">Sign out</button>
+            </form>
         </div></details>
         {% else %}
         <a class="sign" href="{{ url_for('auth.login') }}">Sign in</a>

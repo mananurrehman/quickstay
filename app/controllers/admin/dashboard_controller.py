@@ -4,7 +4,8 @@ from flask_login import current_user, login_required
 from sqlalchemy import or_
 
 from app.extensions import db
-from app.models import Booking, Room, User, Inquiry, Review, Outbox
+from app.models import Booking, Room, User, Inquiry, Review, Outbox, AdminEvent
+from app.security import audit
 from app.notifications import booking_notice, commit_notice, deliver
 from app.photos import save_photo, discard_photo
 from app.stays import price, today
@@ -24,7 +25,12 @@ def promote(email):
     user = User.query.filter_by(email=email.strip().lower(), is_active=True).first()
     if not user:
         raise click.ClickException('No active account found.')
+    if user.is_admin():
+        raise click.ClickException('This account already has administrator access.')
     user.role = 'admin'
+    user.session_version += 1
+    user.clear_reset()
+    audit('promote', 'customer', user.id, cli=True)
     db.session.commit()
     click.echo(f'Administrator access enabled for {user.username}.')
 
@@ -71,7 +77,10 @@ def calendar_view():
 
 @admin_dashboard.get('/occupancy.csv')
 def occupancy_csv():
-    return reports.summary_csv(reports.period())
+    response = reports.summary_csv(reports.period())
+    audit('export', 'occupancy')
+    db.session.commit()
+    return response
 
 
 @admin_dashboard.get('/rooms')
@@ -157,6 +166,8 @@ def edit_room(room_id=None):
         else:
             db.session.add(room)
             try:
+                db.session.flush()
+                audit('edit' if room_id else 'create', 'room', room.id)
                 db.session.commit()
             except Exception:
                 for filename in added:
@@ -193,7 +204,10 @@ def bookings():
             matches.append(Booking.id == int(term))
         query = query.filter(or_(*matches))
     if request.args.get('export') == 'csv':
-        return reports.reservations_csv(query)
+        response = reports.reservations_csv(query)
+        audit('export', 'bookings')
+        db.session.commit()
+        return response
     page = query.order_by(Booking.id.desc()).paginate(per_page=20)
     return render_template('admin/bookings.html', page=page, states=BOOKING_STATES)
 
@@ -215,6 +229,7 @@ def decide(booking_id):
         item.status = 'cancelled'
     else:
         abort(409, 'This action is no longer available. Refresh the bookings list.')
+    audit(action, 'booking', item.id)
     booking_notice(item, 'approved' if action == 'approve' else item.status)
     current_app.logger.info('Admin %s changed booking %s to %s', current_user.id, item.id, item.status)
     flash(f'Booking #{item.id} {item.status}.', 'success')
@@ -256,6 +271,7 @@ def customer_access(user_id):
         abort(409, 'This account cannot be changed with that action.')
     user.session_version += 1
     user.clear_reset()
+    audit(action, 'customer', user_id)
     db.session.commit()
     current_app.logger.info('Admin %s performed %s on customer %s', current_user.id, action, user_id)
     flash('Customer access updated.', 'success')
@@ -281,10 +297,12 @@ def handle_inquiry(inquiry_id):
         if not reply or len(reply) > 4000:
             abort(400, 'Write a reply up to 4,000 characters.')
         item.reply, item.closed = reply, True
+        audit('reply', 'inquiry', item.id)
         sent = commit_notice(item.email, f'QuickStay response to inquiry #{item.id}', reply)
         flash('Reply sent.' if sent else 'Reply saved. Retry delivery from the inbox.', 'info')
     elif action == 'close' and not item.closed:
         item.closed = True
+        audit('close', 'inquiry', item.id)
         db.session.commit()
         flash('Inquiry closed.', 'success')
     else:
@@ -295,6 +313,8 @@ def handle_inquiry(inquiry_id):
 @admin_dashboard.post('/inquiries/retry')
 def retry_mail():
     ids = [row.id for row in Outbox.query.order_by(Outbox.id).limit(10)]
+    audit('retry delivery', 'outbox')
+    db.session.commit()
     count = sum(deliver(key) for key in ids)
     flash(f'Delivered {count} of {len(ids)} queued messages.', 'info')
     return redirect(url_for('admin_dashboard.inquiries'), 303)
@@ -319,8 +339,28 @@ def moderate(review_id):
     if action not in ('hide', 'restore'):
         abort(400)
     room = Room.query.filter_by(id=item.room_id).with_for_update().one()
+    audit(action, 'review', item.id)
     item.hidden = action == 'hide'
     room.update_rating()
     db.session.commit()
     flash('Review visibility updated.', 'success')
     return redirect(url_for('admin_dashboard.reviews'), 303)
+
+
+@admin_dashboard.get('/audit')
+def audit_log():
+    query = AdminEvent.query.outerjoin(User, User.id == AdminEvent.actor_id)
+    term = request.args.get('q', '').strip()
+    if term:
+        matches = [field.icontains(term, autoescape=True) for field in
+                   (User.username, AdminEvent.action, AdminEvent.target)]
+        if term.isascii() and term.isdigit() and len(term) <= 9:
+            matches.append(AdminEvent.target_id == int(term))
+        query = query.filter(or_(*matches))
+    targets = ('room', 'booking', 'customer', 'review', 'inquiry', 'outbox', 'occupancy', 'bookings')
+    if request.args.get('status') in targets:
+        query = query.filter(AdminEvent.target == request.args['status'])
+    page = query.order_by(AdminEvent.id.desc()).paginate(per_page=30)
+    actors = {user.id: user.username for user in User.query.filter(
+        User.id.in_([event.actor_id for event in page.items if event.actor_id])).all()}
+    return render_template('admin/audit.html', page=page, actors=actors, states=targets)

@@ -14,7 +14,7 @@
 {% block content %}
 <section class="desk wrap">
     <nav class="rail" aria-label="Administration">
-        {% for view,title,icon in [('dashboard','Overview','layout-dashboard'),('calendar_view','Calendar','calendar-days'),('rooms','Rooms','bed-double'),('bookings','Bookings','notebook-tabs'),('customers','Customers','users'),('inquiries','Inbox','mail'),('reviews','Reviews','star')] %}
+        {% for view,title,icon in [('dashboard','Overview','layout-dashboard'),('calendar_view','Calendar','calendar-days'),('rooms','Rooms','bed-double'),('bookings','Bookings','notebook-tabs'),('customers','Customers','users'),('inquiries','Inbox','mail'),('reviews','Reviews','star'),('audit_log','Audit log','history')] %}
         <a href="{{ url_for('admin_dashboard.' ~ view) }}" {% if active == view %}aria-current="page"{% endif %}><i data-lucide="{{ icon }}"></i>{{ title }}</a>
         {% endfor %}
     </nav>

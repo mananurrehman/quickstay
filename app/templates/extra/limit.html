@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Please wait{% endblock %}
+{% block content %}
+<section class="max-w-xl mx-auto py-20 px-6">
+    <p class="kicker">Please wait</p>
+    <h1 class="display">Too many attempts</h1>
+    <p class="my-6">{{ message }}</p>
+    <a class="btn" href="/">Back to home</a>
+</section>
+{% endblock %}

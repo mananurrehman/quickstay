@@ -48,3 +48,5 @@ updations.txt
 .local-logins
 
 app/static/images/rooms/uploads/
+.env.*
+*.dump

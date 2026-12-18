@@ -1,6 +1,8 @@
 import hmac
 
-from flask import Flask, render_template
+from flask import render_template
+from werkzeug.exceptions import SecurityError
+from .security import QuickStay, configure_security
 from .config import config
 from .extensions import db, migrate, login_manager, mail, csrf
 
@@ -11,7 +13,7 @@ def create_app(config_name='default'):
     """
 
     # 1. Create Flask app
-    app = Flask(__name__)
+    app = QuickStay(__name__)
 
     # 2. Load config
     app.config.from_object(config[config_name])
@@ -20,6 +22,7 @@ def create_app(config_name='default'):
         raise RuntimeError("Set SECRET_KEY before starting QuickStay")
 
     # 3. Initialize extensions
+    configure_security(app)
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
@@ -79,6 +82,11 @@ def _register_blueprints(app):
 
 
 def _register_error_handlers(app):
+    @app.errorhandler(SecurityError)
+    def untrusted_host(error):
+        # Host validation fails before Flask can construct a URL adapter.
+        return 'Invalid request host.', 400, {'Content-Type': 'text/plain; charset=utf-8'}
+
     @app.errorhandler(400)
     @app.errorhandler(403)
     @app.errorhandler(409)
@@ -95,6 +103,7 @@ def _register_error_handlers(app):
 
     @app.errorhandler(500)
     def internal_error(error):
+        db.session.rollback()
         try:
             return render_template('extra/500.html'), 500
         except Exception:

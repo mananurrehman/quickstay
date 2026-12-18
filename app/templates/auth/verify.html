@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Verify email{% endblock %}
+{% block content %}
+<section class="max-w-lg mx-auto py-14 px-5">
+    <div class="sheet space-y-5">
+        <p class="kicker">Finish registration</p>
+        <h1 class="display">Verify your email</h1>
+        <p>Enter the code sent to <strong>{{ email }}</strong> in this browser. It expires in ten minutes.</p>
+        <form method="post" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="block">Six-digit code
+                <input type="text" name="code" class="field block w-full tracking-widest mt-2" autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>
+            </label>
+            <button class="btn w-full">Verify and create account</button>
+        </form>
+        <form method="post" action="{{ url_for('auth.resend_email') }}" class="between">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="arrow">Resend code</button>
+            <a href="{{ url_for('auth.register') }}">Change email</a>
+        </form>
+    </div>
+</section>
+{% endblock %}
