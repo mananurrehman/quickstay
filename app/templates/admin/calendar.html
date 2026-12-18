@@ -1,0 +1,37 @@
+{% extends 'admin/layout.html' %}
+{% set heading = 'Reservation calendar' %}
+{% set active = 'calendar_view' %}
+{% block workspace %}
+<div class="between">
+<a class="link" href="?month={{ month.previous.strftime('%Y-%m') }}">&larr; Previous</a>
+<h2 class="text-xl font-semibold">{{ month.start.strftime('%B %Y') }}</h2>
+<a class="link" href="?month={{ month.following.strftime('%Y-%m') }}">Next &rarr;</a>
+</div>
+<div class="calendar-key">
+    <span><b class="confirmed-count">&#10003;</b> Confirmed</span>
+    <span><b class="pending-count">&#9719;</b> Pending</span>
+    <span><b class="today-key"></b> Today</span>
+</div>
+<div class="calendar">
+{% for name in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<strong>{{ name }}</strong>{% endfor %}
+{% for row in month.rows %}
+<a class="night{% if row.occupied %} reserved{% elif row.pending %} waiting{% endif %}"
+   aria-label="{{ row.day|date_pk }}, {{ row.occupied }} confirmed, {{ row.pending }} pending"
+   href="{{ url_for('admin_dashboard.bookings',night=row.day) }}"
+   {% if loop.first %}style="grid-column-start:{{ month.start.weekday()+1 }}"{% endif %}
+   {% if row.day==hotel_today %}aria-current="date"{% endif %}>
+    <b>{{ row.day.day }}</b>
+    {% if row.occupied %}
+    <span class="confirmed-count">&#10003; {{ row.occupied }}<span> booked</span></span>
+    {% endif %}
+    {% if row.pending %}
+    <span class="pending-count">&#9719; {{ row.pending }}<span> pending</span></span>
+    {% endif %}
+</a>
+{% endfor %}
+</div>
+<div class="between">
+    <p class="dim">Select a night to manage its reservations.</p>
+    <a class="link" href="/admin/calendar">Back to this month</a>
+</div>
+{% endblock %}

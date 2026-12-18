@@ -53,3 +53,20 @@ docker compose --env-file .env.local -f compose.local.yaml exec db psql -U quick
 - In Admin > Customers, block or unblock a demo customer. Blocking signs them out and preserves reservations.
 - Submit a message at /contact and reply from Admin > Inbox. Inspect the email at http://localhost:8025. All preview mail stays in Mailpit.
 - Admin > Reviews controls visibility. Hiding a review also removes its rating from the average.
+
+## Phase 4 preview
+
+Run the build again after checking out this version. The new image includes ReportLab, Pillow and phone number validation. The web service applies the gallery migration at startup.
+
+```bash
+docker compose --env-file .env.local -f compose.local.yaml up -d --build --wait
+```
+
+Optional public hotel details are read from `HOTEL_ADDRESS`, `HOTEL_PHONE` and `HOTEL_EMAIL` in .env.local. Set these to details guests may see. Run the command above again after editing them. Leave the fields empty to display the contact form alone.
+
+- Guests can browse dates, enlarge photos, see the total and download their own PDF from **My bookings**. Receipts record the agreed booking amount. No payments are collected.
+- Use **Admin > Rooms** to upload a cover and up to five additional photos. The seed rooms use illustrative photos. Replace them with property photos for real use.
+- **Admin > Calendar** links each date to pending and confirmed reservations occupying that night. A check-out date is excluded.
+- **Overview** shows a day, seven days starting at the selected date, or the containing calendar month. The chart and report CSV allocate confirmed PKR bookings by night. The full confirmed booking total at the top of the dashboard covers current and future stays and does not change with the chart filters.
+- Occupancy uses the current room count for all dates, including offline rooms. Historical inventory changes are not tracked. **Bookings > Export CSV** respects the selected filters and excludes customer contact details.
+- Local image credits are listed in app/static/images/rooms/demo/sources.txt. The original demo room names and IDs remain in PostgreSQL.

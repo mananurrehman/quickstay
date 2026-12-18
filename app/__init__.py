@@ -39,6 +39,17 @@ def create_app(config_name='default'):
     with app.app_context():
         from . import models
 
+    @app.template_filter('date_pk')
+    def date_pk(value):
+        return value.strftime('%d %b %Y')
+
+    @app.template_filter('localtime')
+    def localtime(value):
+        from datetime import timezone
+        from zoneinfo import ZoneInfo
+        zone = ZoneInfo(app.config['HOTEL_TIMEZONE'])
+        return value.replace(tzinfo=timezone.utc).astimezone(zone).strftime('%d %b %Y, %I:%M %p %Z')
+
     @app.template_filter('money')
     def money(amount, currency='PKR'):
         return f'{currency} {amount:,.2f}'
@@ -68,6 +79,13 @@ def _register_blueprints(app):
 
 
 def _register_error_handlers(app):
+    @app.errorhandler(400)
+    @app.errorhandler(403)
+    @app.errorhandler(409)
+    @app.errorhandler(413)
+    def request_error(error):
+        return render_template('extra/request_error.html', error=error), error.code
+
     @app.errorhandler(404)
     def not_found(error):
         try:

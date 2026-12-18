@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Booking #{{ item.id }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-5 py-12">
+    <p class="kicker">Booking #{{ item.id }}</p>
+    <h1 class="display mb-6">{{ 'Reservation confirmed' if item.status=='confirmed' and request.args.get('confirmed') else item.status|capitalize }}</h1>
+    <section class="sheet space-y-5">
+        <h2 class="text-2xl font-semibold">{{ item.room.name }}</h2>
+        {% set nights=(item.check_out_date-item.check_in_date).days %}
+        {% for label,value in [('Guest',current_user.get_full_name()),('Check-in',item.check_in_date|date_pk),('Check-out',item.check_out_date|date_pk),('Guests',item.guests_count),('Nights',nights),('Nightly rate',(item.total_price/nights)|money(item.currency)),('Total',item.total_price|money(item.currency))] %}
+        <div class="between"><span class="dim">{{ label }}</span><strong>{{ value }}</strong></div>{% endfor %}
+        <p class="dim">No payment was collected online. Dates use {{ config.HOTEL_TIMEZONE }} time.</p>
+        {% if item.rejection_reason %}<p>{{ item.rejection_reason }}</p>{% endif %}
+        <div class="between"><a class="btn" href="{{ url_for('booking.receipt',booking_id=item.id) }}"><i data-lucide="download"></i> Download PDF</a>
+        <a class="arrow" href="/bookings/#booking-{{ item.id }}">My bookings &rarr;</a></div>
+    </section>
+</div>
+{% endblock %}

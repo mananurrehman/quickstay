@@ -15,12 +15,13 @@
     </div>
     {% endfor %}
 </section>
-<section class="rounded-2xl bg-indigo-950 text-white p-6 flex flex-wrap items-center justify-between gap-5">
-    <div><p class="text-indigo-200 text-sm">Current and upcoming confirmed stays</p>
+<section class="rounded-2xl bg-[#123f36] text-white p-6 flex flex-wrap items-center justify-between gap-5">
+    <div><p class="text-emerald-100 text-sm">Current and upcoming confirmed stays</p>
     <p class="font-semibold text-2xl my-1">{{ value|money }}</p>
-    <p class="text-indigo-200 text-xs">Full booking value in PKR, excluding legacy USD stays.</p></div>
-    <a class="rounded-lg border border-indigo-400 p-3 text-sm" href="{{ url_for('admin_dashboard.bookings',status='pending') }}">Review pending bookings &rarr;</a>
+    <p class="text-emerald-100 text-xs">Full booking value in PKR, excluding legacy USD stays.</p></div>
+    <a class="rounded-lg border border-emerald-400 p-3 text-sm" href="{{ url_for('admin_dashboard.bookings',status='pending') }}">Review pending bookings &rarr;</a>
 </section>
-<div class="flex justify-between"><h2 class="font-semibold text-xl">Latest bookings</h2><a class="link" href="{{ url_for('admin_dashboard.bookings') }}">View all</a></div>
+{% include 'admin/_report.html' %}
+<div class="flex justify-between"><h2 class="font-semibold text-xl">Recent booking activity</h2><a class="link" href="{{ url_for('admin_dashboard.bookings') }}">View all</a></div>
 {% with items=recent %}{% include 'admin/_list.html' %}{% endwith %}
 {% endblock %}

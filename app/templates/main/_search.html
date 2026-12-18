@@ -1,0 +1,11 @@
+<form action="/rooms" class="finder" data-dates>
+    {% for name,label in [('check_in','Check-in'),('check_out','Check-out'),('guests','Guests')] %}
+    <label><i data-lucide="{{ 'users' if name=='guests' else 'calendar-days' }}"></i>
+    <span>{{ label }}</span>
+    <input name="{{ name }}" aria-label="{{ label }}" {% if name=='guests' %}type="number" min="1" max="9999" required value="{{ request.args.get(name) or (2 if request.endpoint=='main.home' else 1) }}"{% else %}type="date" min="{{ hotel_today }}" value="{{ request.args.get(name,'') }}"{% endif %}></label>
+    {% endfor %}
+    {% for k in ('room_type','sort','min_price','max_price') %}{% for value in request.args.getlist(k) %}
+    <input type="hidden" name="{{ k }}" value="{{ value }}">
+    {% endfor %}{% endfor %}
+    <button class="btn"><i data-lucide="search"></i> Search rooms</button>
+</form>

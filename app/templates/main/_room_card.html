@@ -1,86 +1,14 @@
-<!-- Dynamic Room Card -->
-<div class="room-card bg-bg-surface dark:bg-bg-dark-surface border border-line dark:border-line-dark rounded-xl overflow-hidden hover:shadow-lg hover:border-brand/20 dark:hover:border-brand-light/20 transition-all duration-300 group"
-     data-price="{{ room.price_per_night }}"
-     data-rating="{{ room.rating or 0 }}"
-     data-type="{{ room.room_type }}">
-
-    <!-- Room Image -->
-    <div class="h-48 bg-gradient-to-br from-brand/10 to-blue-400/10 dark:from-brand-light/10 dark:to-blue-300/10 flex items-center justify-center relative">
-        {% if room.image and room.image != 'default_room.jpg' %}
-            <img src="{{ url_for('static', filename='images/rooms/' + room.image) }}"
-                 alt="{{ room.name }}"
-                 class="w-full h-full object-cover">
-        {% else %}
-            <i data-lucide="image" class="w-12 h-12 text-brand/20 dark:text-brand-light/20"></i>
-        {% endif %}
-
-        <!-- Status Badge -->
-        <span class="absolute top-3 right-3 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium
-            {% if room.status == 'available' %}
-                bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300
-            {% elif room.status == 'booked' %}
-                bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300
-            {% else %}
-                bg-yellow-100 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-300
-            {% endif %}
-        ">
-            {{ room.status | capitalize }}
-        </span>
-    </div>
-
-    <!-- Room Details -->
-    <div class="p-5 space-y-3">
-        <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-brand dark:text-brand-light bg-brand/10 dark:bg-brand-light/10 px-2 py-0.5 rounded">
-                {{ room.room_type }}
-            </span>
-            <div class="flex items-center space-x-1">
-                <i data-lucide="star" class="w-3.5 h-3.5 text-yellow-400 fill-yellow-400"></i>
-                <span class="text-xs font-medium text-content-secondary dark:text-content-dark-secondary">{{ room.rating or "New" }}</span>
-            </div>
-        </div>
-
-        <h3 class="text-lg font-semibold text-content-primary dark:text-content-dark-primary group-hover:text-brand dark:group-hover:text-brand-light transition-colors">
-            {{ room.name }}
-        </h3>
-
-        <div class="flex items-center space-x-4 text-xs text-content-secondary dark:text-content-dark-secondary">
-            <span class="flex items-center space-x-1">
-                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                <span>{{ room.max_guests }} Guests</span>
-            </span>
-            {% if room.room_size %}
-                <span class="flex items-center space-x-1">
-                    <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
-                    <span>{{ room.room_size }}</span>
-                </span>
-            {% endif %}
-        </div>
-
-        <!-- Amenities Preview -->
-        {% if room.get_amenities_list() %}
-            <div class="flex flex-wrap gap-1.5">
-                {% for amenity in room.get_amenities_list()[:3] %}
-                    <span class="text-xs bg-bg-main dark:bg-bg-dark-main text-content-secondary dark:text-content-dark-secondary px-2 py-0.5 rounded">
-                        {{ amenity }}
-                    </span>
-                {% endfor %}
-                {% if room.get_amenities_list()|length > 3 %}
-                    <span class="text-xs text-brand dark:text-brand-light">
-                        +{{ room.get_amenities_list()|length - 3 }} more
-                    </span>
-                {% endif %}
-            </div>
-        {% endif %}
-
-        <div class="flex flex-wrap gap-3 items-center justify-between pt-3 border-t border-line dark:border-line-dark">
-            <p class="text-xl font-bold text-brand dark:text-brand-light">
-                {{ room.price_per_night|money }}<span class="text-xs font-normal text-content-secondary dark:text-content-dark-secondary">/night</span>
-            </p>
-            <a href="{{ url_for('booking.room', room_id=room.id, guests=guests or 1, check_in=start or '', check_out=end or '') }}"
-               class="px-4 py-2 text-sm font-medium text-white bg-brand hover:bg-brand-hover dark:bg-brand-light dark:hover:bg-brand-light-hover rounded-lg transition-all">
-                View Details
-            </a>
-        </div>
-    </div>
-</div>
+{% set href=url_for('booking.room',room_id=room.id,guests=guests or 1,check_in=start or '',check_out=end or '') %}
+<article class="stay-card">
+<a href="{{ href }}" class="cover" aria-label="View {{ room.name }}">
+{% if room.image and room.image != 'default_room.jpg' %}<img loading="lazy" src="{{ url_for('static',filename='images/rooms/'+room.image) }}" alt="{{ room.name }}">
+{% else %}<i data-lucide="bed-double"></i>{% endif %}
+<span>{{ room.room_type }}</span>{% if room.image and room.image.startswith('demo/') %}<small>Preview photo</small>{% endif %}
+</a>
+<div class="card-text">
+<div class="between"><h3 class="display"><a href="{{ href }}">{{ room.name }}</a></h3>{% if room.rating %}<strong>&#9733; {{ room.rating }}</strong>{% endif %}</div>
+<p class="dim flex gap-2 items-center my-3"><i data-lucide="users"></i> Up to {{ room.max_guests }} guests {% if room.room_size %}&middot; {{ room.room_size }}{% endif %}</p>
+<p class="dim">{{ room.get_amenities_list()[:3]|join(' / ') }}</p>
+{% if start %}<p class="accent mt-3">Available for your dates</p>{% endif %}
+<div class="between bottom"><p><b>{{ room.price_per_night|money }}</b> <small>/ night</small></p><a class="arrow" href="{{ href }}" aria-label="View {{ room.name }}"><i data-lucide="arrow-up-right"></i></a></div>
+</div></article>

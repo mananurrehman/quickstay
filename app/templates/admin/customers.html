@@ -9,7 +9,7 @@
         <div class="min-w-0 break-words">
             <h2 class="font-semibold">{{ customer.get_full_name() }} <span class="muted">@{{ customer.username }}</span></h2>
             <p>{{ customer.email }}</p>
-            <p class="muted">Joined {{ customer.create_at.date() }} &middot;
+            <p class="muted">Joined {{ customer.create_at|localtime }} &middot;
                 {{ 'Active' if customer.is_active else ('Blocked' if customer.blocked_by_admin else 'Deactivated by customer') }}</p>
         </div>
         <div class="flex flex-wrap gap-4 items-center">

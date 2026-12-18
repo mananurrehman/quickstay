@@ -16,7 +16,19 @@ def history():
     reservations = (Booking.query.filter_by(user_id=current_user.id)
                     .options(db.joinedload(Booking.room), db.joinedload(Booking.review))
                     .order_by(Booking.created_at.desc()).all())
-    return render_template('booking/history.html', bookings=reservations)
+    day = today()
+    groups = {'upcoming': [], 'completed': [], 'cancelled': []}
+    for item in reservations:
+        if item.status in ('cancelled', 'rejected'):
+            groups['cancelled'].append(item)
+        elif item.check_out_date <= day:
+            groups['completed'].append(item)
+        else:
+            groups['upcoming'].append(item)
+    groups['upcoming'].sort(key=lambda b: b.check_in_date)
+    tab = request.args.get('tab', 'all')
+    return render_template('booking/history.html', bookings=groups.get(tab, reservations),
+                           tab=tab, groups=groups, count=len(reservations))
 
 
 def details(room, error=None, status=200):
@@ -58,8 +70,7 @@ def reserve(room_id):
         if getattr(exc.orig, 'pgcode', None) != '23P01':
             raise
         return details(room, 'This room was just reserved. Choose different dates.', 409)
-    flash('Reservation confirmed.', 'success')
-    return redirect(url_for('booking.list'), 303)
+    return redirect(url_for('booking.detail', booking_id=reservation.id, confirmed=1), 303)
 
 
 @booking.post('/<int:booking_id>/cancel')
@@ -94,3 +105,36 @@ def review(booking_id):
     db.session.commit()
     flash('Thank you for reviewing your stay.', 'success')
     return redirect(url_for('booking.list'), 303)
+
+
+@booking.get('/rooms/<int:room_id>/availability')
+def availability(room_id):
+    room = Room.query.filter_by(id=room_id, status='available', currency='PKR').first_or_404()
+    try:
+        start, end, guests = stay(request.args)
+    except ValueError as error:
+        return {'error': str(error)}, 400
+    available = guests <= room.max_guests and room.is_available_for_dates(start, end)
+    return {'available': available, 'rate': str(room.price_per_night)}, 200, {'Cache-Control': 'no-store'}
+
+
+def own_booking(booking_id):
+    return Booking.query.filter_by(id=booking_id, user_id=current_user.id).first_or_404()
+
+
+@booking.get('/<int:booking_id>')
+@login_required
+def detail(booking_id):
+    return render_template('booking/detail.html', item=own_booking(booking_id))
+
+
+@booking.get('/<int:booking_id>/receipt.pdf')
+@login_required
+def receipt(booking_id):
+    from flask import send_file
+    from app.receipt import make_receipt
+    item = own_booking(booking_id)
+    response = send_file(make_receipt(item), mimetype='application/pdf', as_attachment=True,
+                         download_name=f'QuickStay-{item.id}.pdf')
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response

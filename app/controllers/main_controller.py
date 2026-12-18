@@ -89,7 +89,9 @@ def rooms():
         query = query.filter(Room.price_per_night <= high)
     if start:
         query = query.filter(~Room.bookings.any(Booking.overlaps(start, end)))
-    return render_template('main/rooms.html', rooms=query.order_by(Room.id).all(),
+    ordering = {'low': Room.price_per_night, 'high': Room.price_per_night.desc(),
+                'rating': Room.rating.desc()}.get(args.get('sort'), Room.id)
+    return render_template('main/rooms.html', rooms=query.order_by(ordering, Room.id).all(),
                            start=start, end=end, guests=guests)
 
 

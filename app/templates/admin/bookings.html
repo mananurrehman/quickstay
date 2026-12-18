@@ -2,6 +2,8 @@
 {% set heading = 'Bookings' %}
 {% set active = 'bookings' %}
 {% set placeholder = 'Booking number, guest, email or room' %}
+{% block tools %}<a class="btn" href="{{ url_for('admin_dashboard.bookings',export='csv',q=request.args.get('q'),status=request.args.get('status'),night=request.args.get('night')) }}">Export CSV</a>{% endblock %}
 {% block workspace %}
+{% if request.args.get('night') %}<p>Reserved rooms for {{ request.args.night }} &middot; <a class="link" href="/admin/calendar">Calendar</a></p>{% endif %}
 {% with items=page.items %}{% include 'admin/_list.html' %}{% endwith %}
 {% endblock %}
