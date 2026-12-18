@@ -25,6 +25,9 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(10), default='user', nullable=False)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
 
+    blocked_by_admin = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    session_version = db.Column(db.Integer, nullable=False, default=0, server_default='0')
+
     # OTP for password reset
     reset_token = db.Column(db.String(64), unique=True)
     otp_digest = db.Column(db.String(64))
@@ -46,7 +49,10 @@ class User(UserMixin, db.Model):
         key = current_app.secret_key
         if isinstance(key, str):
             key = key.encode()
-        tag = hmac.digest(key, f'login:{self.id}:{self.password_hash}'.encode(), 'sha256')
+        identity = f'login:{self.id}:{self.password_hash}'
+        if self.session_version:
+            identity += f':{self.session_version}'
+        tag = hmac.digest(key, identity.encode(), 'sha256')
         return f'{self.id}.{tag.hex()}'
 
     def set_password(self, password):

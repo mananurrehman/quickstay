@@ -1,0 +1,32 @@
+{% extends 'admin/layout.html' %}
+{% set active = 'customers' %}
+{% set heading = 'Customers' %}
+{% set placeholder = 'Name, username or email' %}
+{% block workspace %}
+<section class="panel divide-y divide-line dark:divide-line-dark">
+{% for customer in page.items %}
+    <article class="row">
+        <div class="min-w-0 break-words">
+            <h2 class="font-semibold">{{ customer.get_full_name() }} <span class="muted">@{{ customer.username }}</span></h2>
+            <p>{{ customer.email }}</p>
+            <p class="muted">Joined {{ customer.create_at.date() }} &middot;
+                {{ 'Active' if customer.is_active else ('Blocked' if customer.blocked_by_admin else 'Deactivated by customer') }}</p>
+        </div>
+        <div class="flex flex-wrap gap-4 items-center">
+            <a class="link" href="{{ url_for('admin_dashboard.bookings',q=customer.email) }}">Bookings</a>
+            {% if customer.is_active or customer.blocked_by_admin %}
+            {% set action = 'block' if customer.is_active else 'unblock' %}
+            <details>
+                <summary class="cursor-pointer font-medium">{{ action|capitalize }} account</summary>
+                <form method="post" class="mt-3 space-y-2 max-w-xs" action="{{ url_for('admin_dashboard.customer_access', user_id=customer.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <p class="muted">{{ 'Signs out all devices. Existing bookings stay in place.' if customer.is_active else 'This customer will be able to sign in again.' }}</p>
+                    <button class="action" name="action" value="{{ action }}">Confirm {{ action }}</button>
+                </form>
+            </details>
+            {% endif %}
+        </div>
+    </article>
+{% else %}<p class="p-6">No matching customers.</p>{% endfor %}
+</section>
+{% endblock %}

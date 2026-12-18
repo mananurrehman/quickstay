@@ -1,7 +1,7 @@
 <!-- Dynamic Room Card -->
 <div class="room-card bg-bg-surface dark:bg-bg-dark-surface border border-line dark:border-line-dark rounded-xl overflow-hidden hover:shadow-lg hover:border-brand/20 dark:hover:border-brand-light/20 transition-all duration-300 group"
      data-price="{{ room.price_per_night }}"
-     data-rating="{{ room.rating }}"
+     data-rating="{{ room.rating or 0 }}"
      data-type="{{ room.room_type }}">
 
     <!-- Room Image -->
@@ -36,7 +36,7 @@
             </span>
             <div class="flex items-center space-x-1">
                 <i data-lucide="star" class="w-3.5 h-3.5 text-yellow-400 fill-yellow-400"></i>
-                <span class="text-xs font-medium text-content-secondary dark:text-content-dark-secondary">{{ room.rating }}</span>
+                <span class="text-xs font-medium text-content-secondary dark:text-content-dark-secondary">{{ room.rating or "New" }}</span>
             </div>
         </div>
 

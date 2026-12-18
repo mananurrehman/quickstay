@@ -51,6 +51,17 @@ A full-featured hotel booking web application built with Flask, PostgreSQL, and 
 - Create rooms, set rates and capacity, and move rooms into maintenance or archive them.
 - Search bookings by guest, room or booking number. Approve or reject pending bookings and cancel confirmed bookings before check-in.
 
+- Upload, replace or remove one photo per room. Use a still JPEG, PNG or WebP up to 5 MiB and 16 megapixels. Back up the uploads volume with the database.
+- Search customer accounts and block or restore access. Blocking revokes sessions and recovery codes. It does not cancel stays or reactivate self-deactivated accounts.
+- Use **Inbox** to search, reply to or close inquiries. A reply closes the inquiry. The retry button attempts up to ten unsent booking and contact emails.
+- Use **Reviews** to hide or restore verified comments. Only visible reviews count toward the room rating.
+
+### Guest services
+
+Guests can leave one rating and optional public comment per confirmed stay beginning on the checkout date in the hotel timezone. The room page and homepage display verified reviews without guest names.
+
+Set `CONTACT_INBOX` to the hotel's support email. It defaults to `MAIL_USERNAME`. Without either setting, inquiries remain available in the admin inbox. Configure SMTP to deliver notifications for new bookings, approvals, rejections and cancellations. The local Docker setup captures messages in Mailpit. For hosting, migrate uploaded files to persistent storage before deploying on an ephemeral filesystem.
+
 ### DevOps & CI/CD
 - 🐳 **Docker** — Multi-stage Dockerfile with Docker Compose
 - 🔄 **Jenkins Pipeline** — Automated CI/CD with auto-deploy

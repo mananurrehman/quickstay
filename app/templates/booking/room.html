@@ -5,6 +5,9 @@
     <a class="text-brand dark:text-brand-light" href="{{ url_for('main.rooms') }}">&larr; Browse rooms</a>
     <div class="mt-6 rounded-2xl border border-line dark:border-line-dark p-6 md:p-10 bg-bg-surface dark:bg-bg-dark-surface">
         <p class="text-sm text-brand dark:text-brand-light">{{ room.room_type }} &middot; Up to {{ room.max_guests }} guests</p>
+        {% if room.image and room.image != 'default_room.jpg' %}
+        <img class="my-5 rounded-xl w-full max-h-96 object-cover" src="{{ url_for('static',filename='images/rooms/' ~ room.image) }}" alt="{{ room.name }}">
+        {% endif %}
         <h1 class="text-3xl font-bold my-3">{{ room.name }}</h1>
         <p>{{ room.description or '' }}</p>
         <p class="text-sm mt-3">{{ room.get_amenities_list() | join(', ') }}</p>
@@ -35,6 +38,18 @@
             </button>
         </form>
     </div>
+    <section class="space-y-4 mt-10">
+        <h2 class="text-2xl font-bold">Guest reviews{% if reviews.total %} &middot; {{ room.rating }}/5 ({{ reviews.total }}){% endif %}</h2>
+        {% for review in reviews.items %}
+        <article class="border-t border-line dark:border-line-dark py-4">
+            <p class="font-semibold">{{ review.rating }}/5 &middot; Verified stay &middot; {{ review.created_at.strftime('%b %Y') }}</p>
+            <p class="whitespace-pre-wrap break-words mt-2">{{ review.comment or 'Rating only' }}</p>
+        </article>
+        {% else %}<p>No verified reviews yet.</p>{% endfor %}
+        {% for num,label in [(reviews.prev_num,'Newer reviews'),(reviews.next_num,'Older reviews')] if num %}
+        <a class="text-brand mr-4" href="{{ url_for('booking.room',room_id=room.id,page=num,check_in=fields.get('check_in'),check_out=fields.get('check_out'),guests=fields.get('guests')) }}">{{ label }}</a>
+        {% endfor %}
+    </section>
 </section>
 <script>
 const stayForm = document.getElementById('stay');

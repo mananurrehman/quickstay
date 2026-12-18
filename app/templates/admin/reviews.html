@@ -1,0 +1,19 @@
+{% extends 'admin/layout.html' %}
+{% set active = 'reviews' %}
+{% set heading = 'Guest reviews' %}
+{% set placeholder = 'Room or review text' %}
+{% block workspace %}
+<section class="panel divide-y divide-line dark:divide-line-dark">
+{% for review in page.items %}
+    <article class="p-5 space-y-3 break-words">
+        <p class="muted">Booking #{{ review.booking_id }} &middot; {{ review.created_at.date() }} &middot; {{ 'Hidden' if review.hidden else 'Visible' }}</p>
+        <h2 class="font-semibold">{{ review.room.name }} &middot; {{ review.rating }}/5</h2>
+        <p class="whitespace-pre-wrap">{{ review.comment or 'Rating only' }}</p>
+        <form method="post" action="{{ url_for('admin_dashboard.moderate', review_id=review.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="link" name="action" value="{{ 'restore' if review.hidden else 'hide' }}">{{ 'Restore' if review.hidden else 'Hide' }} review and update rating</button>
+        </form>
+    </article>
+{% else %}<p class="p-6">No verified reviews in this view.</p>{% endfor %}
+</section>
+{% endblock %}

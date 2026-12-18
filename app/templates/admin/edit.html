@@ -2,13 +2,21 @@
 {% set heading = 'Edit room' if room.id else 'Add room' %}
 {% set active = 'rooms' %}
 {% block workspace %}
-<form method="post" class="panel max-w-3xl p-6 grid sm:grid-cols-2 gap-5">
+<form method="post" enctype="multipart/form-data" class="panel max-w-3xl p-6 grid sm:grid-cols-2 gap-5">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="version" value="{{ request.form.get('version', room.updated_at) }}">
     {% if error %}<p role="alert" class="sm:col-span-2 text-red-600 dark:text-red-400">{{ error }}</p>{% endif %}
     {% if room.currency == 'USD' %}
     <p class="sm:col-span-2">Previous rate {{ room.price_per_night|money('USD') }}. Enter a new nightly price in PKR. Existing reservations keep their agreed totals.</p>
     {% endif %}
+    <div class="sm:col-span-2 space-y-3">
+        {% if room.image and room.image != 'default_room.jpg' %}
+        <img class="w-full max-h-72 object-cover rounded-xl" src="{{ url_for('static',filename='images/rooms/' ~ room.image) }}" alt="{{ room.name }}">
+        <label>Current photo<select name="remove_photo"><option value="">Keep unless replaced</option><option value="1">Remove on save</option></select></label>
+        {% endif %}
+        <label>Room photo<input type="file" accept="image/jpeg,image/png,image/webp" name="photo"></label>
+        <p class="muted">JPEG, WebP or PNG. Up to 5 MB and 16 megapixels. Uploading a new photo replaces the current one.</p>
+    </div>
     <label>Room name<input name="name" required maxlength="100" value="{{ request.form.get('name',room.name or '') }}"></label>
     <label>Room type<select name="room_type">{% for kind in types %}<option {% if request.form.get('room_type',room.room_type) == kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
     <label>Nightly price (PKR)<input name="price_per_night" type="number" required step="0.01" min="0.01" max="9999999999.99" value="{{ request.form.get('price_per_night',room.price_per_night if room.currency == 'PKR' else '') }}"></label>

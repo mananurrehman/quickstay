@@ -4,7 +4,9 @@ from flask_login import current_user, login_required
 from sqlalchemy import or_
 
 from app.extensions import db
-from app.models import Booking, Room, User
+from app.models import Booking, Room, User, Inquiry, Review, Outbox
+from app.notifications import booking_notice, commit_notice, deliver
+from app.photos import save_photo, discard_photo
 from app.stays import price, today
 
 admin_dashboard = Blueprint('admin_dashboard', __name__, url_prefix='/admin', cli_group='admin')
@@ -114,12 +116,28 @@ def edit_room(room_id=None):
         try:
             if room.id and request.form.get('version') != str(room.updated_at):
                 raise ValueError('Another admin changed this room. Reload before saving.')
+            old_photo = room.image
             validate_room(room, request.form)
+            photo = save_photo(request.files.get('photo'))
+            if photo or request.form.get('remove_photo'):
+                room.image = photo or 'default_room.jpg'
+        except OSError:
+            db.session.rollback()
+            flash('Photo storage is unavailable. Your changes were not saved.', 'danger')
+            return redirect(request.path, 303)
         except ValueError as exc:
+            db.session.rollback()
             error = str(exc)
         else:
             db.session.add(room)
-            db.session.commit()
+            try:
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                discard_photo(photo)
+                raise
+            if old_photo != room.image:
+                discard_photo(old_photo)
             current_app.logger.info('Admin %s saved room %s', current_user.id, room.id)
             flash('Room saved.', 'success')
             return redirect(url_for('admin_dashboard.rooms'), 303)
@@ -161,7 +179,112 @@ def decide(booking_id):
         item.status = 'cancelled'
     else:
         abort(409, 'This action is no longer available. Refresh the bookings list.')
-    db.session.commit()
+    booking_notice(item, 'approved' if action == 'approve' else item.status)
     current_app.logger.info('Admin %s changed booking %s to %s', current_user.id, item.id, item.status)
     flash(f'Booking #{item.id} {item.status}.', 'success')
     return redirect(url_for('admin_dashboard.bookings'), 303)
+
+
+def search(query, fields):
+    term = request.args.get('q', '').strip()
+    if term:
+        query = query.filter(or_(*(field.icontains(term, autoescape=True) for field in fields)))
+    return query
+
+
+@admin_dashboard.get('/customers')
+def customers():
+    query = search(User.query.filter_by(role='user'), [User.username, User.first_name, User.last_name, User.email])
+    state = request.args.get('status')
+    if state == 'active':
+        query = query.filter_by(is_active=True)
+    elif state == 'blocked':
+        query = query.filter_by(blocked_by_admin=True)
+    elif state == 'deactivated':
+        query = query.filter_by(is_active=False, blocked_by_admin=False)
+    return render_template('admin/customers.html', states=('active', 'blocked', 'deactivated'),
+                           page=query.order_by(User.id.desc()).paginate(per_page=20))
+
+
+@admin_dashboard.post('/customers/<int:user_id>')
+def customer_access(user_id):
+    user = User.query.filter_by(id=user_id, role='user').with_for_update().first_or_404()
+    action = request.form.get('action')
+    if action == 'block' and user.is_active:
+        user.blocked_by_admin = True
+        user.is_active = False
+    elif action == 'unblock' and user.blocked_by_admin:
+        user.blocked_by_admin = False
+        user.is_active = True
+    else:
+        abort(409, 'This account cannot be changed with that action.')
+    user.session_version += 1
+    user.clear_reset()
+    db.session.commit()
+    current_app.logger.info('Admin %s performed %s on customer %s', current_user.id, action, user_id)
+    flash('Customer access updated.', 'success')
+    return redirect(url_for('admin_dashboard.customers'), 303)
+
+
+@admin_dashboard.get('/inquiries')
+def inquiries():
+    query = search(Inquiry.query, [Inquiry.name, Inquiry.email, Inquiry.subject, Inquiry.message])
+    state = request.args.get('status')
+    if state in ('open', 'closed'):
+        query = query.filter_by(closed=state == 'closed')
+    return render_template('admin/inquiries.html', states=('open', 'closed'), queued=Outbox.query.count(),
+                           page=query.order_by(Inquiry.closed, Inquiry.id.desc()).paginate(per_page=15))
+
+
+@admin_dashboard.post('/inquiries/<int:inquiry_id>')
+def handle_inquiry(inquiry_id):
+    item = Inquiry.query.filter_by(id=inquiry_id).with_for_update().first_or_404()
+    action = request.form.get('action')
+    if action == 'reply' and not item.closed and not item.reply:
+        reply = request.form.get('reply', '').strip()
+        if not reply or len(reply) > 4000:
+            abort(400, 'Write a reply up to 4,000 characters.')
+        item.reply, item.closed = reply, True
+        sent = commit_notice(item.email, f'QuickStay response to inquiry #{item.id}', reply)
+        flash('Reply sent.' if sent else 'Reply saved. Retry delivery from the inbox.', 'info')
+    elif action == 'close' and not item.closed:
+        item.closed = True
+        db.session.commit()
+        flash('Inquiry closed.', 'success')
+    else:
+        abort(409)
+    return redirect(url_for('admin_dashboard.inquiries'), 303)
+
+
+@admin_dashboard.post('/inquiries/retry')
+def retry_mail():
+    ids = [row.id for row in Outbox.query.order_by(Outbox.id).limit(10)]
+    count = sum(deliver(key) for key in ids)
+    flash(f'Delivered {count} of {len(ids)} queued messages.', 'info')
+    return redirect(url_for('admin_dashboard.inquiries'), 303)
+
+
+@admin_dashboard.get('/reviews')
+def reviews():
+    query = search(Review.query.join(Room).options(db.joinedload(Review.room)),
+                   [Room.name, Review.comment])
+    state = request.args.get('status')
+    if state in ('visible', 'hidden'):
+        query = query.filter(Review.hidden == (state == 'hidden'))
+    query = query.filter(Review.booking_id.isnot(None))
+    return render_template('admin/reviews.html', states=('visible', 'hidden'),
+                           page=query.order_by(Review.id.desc()).paginate(per_page=20))
+
+
+@admin_dashboard.post('/reviews/<int:review_id>')
+def moderate(review_id):
+    item = Review.query.filter(Review.id == review_id, Review.booking_id.isnot(None)).with_for_update().first_or_404()
+    action = request.form.get('action')
+    if action not in ('hide', 'restore'):
+        abort(400)
+    room = Room.query.filter_by(id=item.room_id).with_for_update().one()
+    item.hidden = action == 'hide'
+    room.update_rating()
+    db.session.commit()
+    flash('Review visibility updated.', 'success')
+    return redirect(url_for('admin_dashboard.reviews'), 303)

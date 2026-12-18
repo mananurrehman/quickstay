@@ -6,6 +6,7 @@ from app.demo import seed_rooms
 
 class LocalConfig(DevelopmentConfig):
     DEBUG = False
+    CONTACT_INBOX = 'desk@quickstay.test'
     MAIL_SERVER = 'mail'
     MAIL_PORT = 1025
     MAIL_USE_TLS = False
