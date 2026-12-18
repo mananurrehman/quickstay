@@ -1,0 +1,23 @@
+{% extends 'admin/layout.html' %}
+{% set heading = 'Edit room' if room.id else 'Add room' %}
+{% set active = 'rooms' %}
+{% block workspace %}
+<form method="post" class="panel max-w-3xl p-6 grid sm:grid-cols-2 gap-5">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="version" value="{{ request.form.get('version', room.updated_at) }}">
+    {% if error %}<p role="alert" class="sm:col-span-2 text-red-600 dark:text-red-400">{{ error }}</p>{% endif %}
+    {% if room.currency == 'USD' %}
+    <p class="sm:col-span-2">Previous rate {{ room.price_per_night|money('USD') }}. Enter a new nightly price in PKR. Existing reservations keep their agreed totals.</p>
+    {% endif %}
+    <label>Room name<input name="name" required maxlength="100" value="{{ request.form.get('name',room.name or '') }}"></label>
+    <label>Room type<select name="room_type">{% for kind in types %}<option {% if request.form.get('room_type',room.room_type) == kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
+    <label>Nightly price (PKR)<input name="price_per_night" type="number" required step="0.01" min="0.01" max="9999999999.99" value="{{ request.form.get('price_per_night',room.price_per_night if room.currency == 'PKR' else '') }}"></label>
+    <label>Maximum guests<input name="max_guests" type="number" min="1" max="9999" required value="{{ request.form.get('max_guests',room.max_guests) }}"></label>
+    <label>Room size<input name="room_size" maxlength="20" placeholder="35 sqm" value="{{ request.form.get('room_size',room.room_size or '') }}"></label>
+    <label>Status<select name="status">{% for state in states %}<option value="{{ state }}" {% if request.form.get('status',room.status) == state %}selected{% endif %}>{{ state|capitalize }}</option>{% endfor %}</select></label>
+    <label class="sm:col-span-2">Amenities, separated by commas<input name="amenities" placeholder="Wi-Fi, Breakfast, Balcony" value="{{ request.form.get('amenities',room.amenities or '') }}"></label>
+    <label class="sm:col-span-2">Description<textarea name="description" rows="4">{{ request.form.get('description',room.description or '') }}</textarea></label>
+    <p class="muted sm:col-span-2">Maintenance and archived rooms are hidden from guests. You can restore them later without losing booking history.</p>
+    <div class="flex items-center gap-5"><button class="action">Save room</button><a class="link" href="{{ url_for('admin_dashboard.rooms') }}">Cancel</a></div>
+</form>
+{% endblock %}

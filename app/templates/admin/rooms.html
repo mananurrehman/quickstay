@@ -1,0 +1,18 @@
+{% extends 'admin/layout.html' %}
+{% set heading = 'Room inventory' %}
+{% set active = 'rooms' %}
+{% set placeholder = 'Search by room name' %}
+{% block tools %}<a class="action" href="{{ url_for('admin_dashboard.edit_room') }}">+ Add room</a>{% endblock %}
+{% block workspace %}
+<section class="panel divide-y divide-line dark:divide-line-dark">
+    {% for room in page.items %}
+    <article class="row">
+        <div class="sm:w-1/3 break-words"><h2 class="font-semibold">#{{ room.id }} &middot; {{ room.name }}</h2>
+        <p class="muted">{{ room.room_type }} &middot; Sleeps {{ room.max_guests }}</p></div>
+        <div><p>{{ room.price_per_night|money(room.currency) }} / night</p>
+        <p class="muted">{{ 'Needs PKR rate' if room.currency != 'PKR' else room.status|capitalize }}</p></div>
+        <a class="link" href="{{ url_for('admin_dashboard.edit_room',room_id=room.id) }}">Edit room &rarr;</a>
+    </article>
+    {% else %}<p class="p-6">No rooms match this view.</p>{% endfor %}
+</section>
+{% endblock %}

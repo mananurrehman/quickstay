@@ -1,0 +1,7 @@
+{% extends 'admin/layout.html' %}
+{% set heading = 'Bookings' %}
+{% set active = 'bookings' %}
+{% set placeholder = 'Booking number, guest, email or room' %}
+{% block workspace %}
+{% with items=page.items %}{% include 'admin/_list.html' %}{% endwith %}
+{% endblock %}

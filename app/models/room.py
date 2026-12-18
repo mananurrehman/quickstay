@@ -3,7 +3,10 @@ from app.extensions import db
 
 class Room(db.Model):
     __tablename__ = 'rooms'
-    __table_args__ = (db.CheckConstraint('price_per_night >= 0 AND max_guests > 0', name='valid_inventory'),)
+    currency = db.Column(db.String(3), nullable=False, default='PKR')
+    __table_args__ = (
+        db.CheckConstraint("currency IN ('PKR', 'USD')", name='rooms_currency'),
+        db.CheckConstraint('price_per_night >= 0 AND max_guests > 0', name='valid_inventory'),)
     # ID
     id = db.Column(db.Integer, primary_key=True)
 

@@ -57,14 +57,8 @@
                                 <label class="block text-xs font-medium text-content-secondary dark:text-content-dark-secondary mb-1.5">
                                     Guests
                                 </label>
-                                <select name="guests"
-                                        class="w-full px-3 py-2.5 rounded-lg bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark text-content-primary dark:text-content-dark-primary text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand transition-all">
-                                    <option value="1">1 Guest</option>
-                                    <option value="2" selected>2 Guests</option>
-                                    <option value="3">3 Guests</option>
-                                    <option value="4">4 Guests</option>
-                                    <option value="5">5 Guests</option>
-                                </select>
+                                <input type="number" min="1" max="9999" aria-label="Guests" name="guests"
+                                        value="2" placeholder="Any" class="w-full px-3 py-2.5 rounded-lg bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark text-content-primary dark:text-content-dark-primary text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand transition-all">
                             </div>
                         </div>
 
@@ -99,27 +93,13 @@
                     <div class="relative">
                         <div class="absolute inset-0 bg-logo-gradient rounded-3xl transform rotate-3 opacity-10"></div>
                         <div class="relative bg-bg-surface dark:bg-bg-dark-surface border border-line dark:border-line-dark rounded-3xl p-8 space-y-6">
-                            <!-- Hotel Card Preview -->
-                            <div class="bg-bg-main dark:bg-bg-dark-main rounded-2xl overflow-hidden">
-                                <div class="h-48 bg-gradient-to-br from-brand/20 to-blue-400/20 dark:from-brand-light/20 dark:to-blue-300/20 flex items-center justify-center">
-                                    <i data-lucide="image" class="w-16 h-16 text-brand/30 dark:text-brand-light/30"></i>
-                                </div>
-                                <div class="p-4 space-y-2">
-                                    <h3 class="font-semibold text-content-primary dark:text-content-dark-primary">Deluxe Ocean Suite</h3>
-                                    <div class="flex items-center space-x-1">
-                                        <i data-lucide="star" class="w-4 h-4 text-yellow-400 fill-yellow-400"></i>
-                                        <i data-lucide="star" class="w-4 h-4 text-yellow-400 fill-yellow-400"></i>
-                                        <i data-lucide="star" class="w-4 h-4 text-yellow-400 fill-yellow-400"></i>
-                                        <i data-lucide="star" class="w-4 h-4 text-yellow-400 fill-yellow-400"></i>
-                                        <i data-lucide="star" class="w-4 h-4 text-yellow-400 fill-yellow-400"></i>
-                                        <span class="text-xs text-content-secondary dark:text-content-dark-secondary ml-1">5.0</span>
-                                    </div>
-                                    <div class="flex items-center justify-between">
-                                        <p class="text-brand dark:text-brand-light font-bold">$199<span class="text-xs font-normal text-content-secondary dark:text-content-dark-secondary">/night</span></p>
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-500/10 text-green-700 dark:text-green-300">Available</span>
-                                    </div>
-                                </div>
-                            </div>
+                            {% if rooms %}
+                                {% with room=rooms[0] %}
+                                    {% include 'main/_room_card.html' %}
+                                {% endwith %}
+                            {% else %}
+                                <p>New rooms will appear here when available.</p>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -148,7 +128,7 @@
                 <!-- Feature 1 -->
                 <div class="bg-bg-main dark:bg-bg-dark-main border border-line dark:border-line-dark rounded-xl p-6 hover:shadow-md hover:border-brand/20 dark:hover:border-brand-light/20 transition-all duration-300 group">
                     <div class="w-12 h-12 bg-brand/10 dark:bg-brand-light/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-brand/20 dark:group-hover:bg-brand-light/20 transition-colors">
-                        <i data-lucide="badge-dollar-sign" class="w-6 h-6 text-brand dark:text-brand-light"></i>
+                        <i data-lucide="banknote" class="w-6 h-6 text-brand dark:text-brand-light"></i>
                     </div>
                     <h3 class="text-lg font-semibold text-content-primary dark:text-content-dark-primary mb-2">Best Prices</h3>
                     <p class="text-sm text-content-secondary dark:text-content-dark-secondary leading-relaxed">

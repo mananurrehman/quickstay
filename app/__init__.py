@@ -39,6 +39,10 @@ def create_app(config_name='default'):
     with app.app_context():
         from . import models
 
+    @app.template_filter('money')
+    def money(amount, currency='PKR'):
+        return f'{currency} {amount:,.2f}'
+
     if config_name == 'development':
         from .demo import seed_rooms
         app.cli.add_command(seed_rooms)

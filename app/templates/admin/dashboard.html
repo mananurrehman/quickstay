@@ -1,0 +1,26 @@
+{% extends 'admin/layout.html' %}
+{% set heading = 'Hotel overview' %}
+{% set active = 'dashboard' %}
+{% block tools %}<a class="action" href="{{ url_for('admin_dashboard.edit_room') }}">+ Add room</a>{% endblock %}
+{% block workspace %}
+{% if unpriced %}
+<p class="panel p-5">{{ unpriced }} room(s) need a PKR rate before guests can book them.
+<a class="link" href="{{ url_for('admin_dashboard.rooms',status='unpriced') }}">Review prices &rarr;</a></p>
+{% endif %}
+<section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    {% for title, count, icon in [('Staying tonight',occupied,'bed-double'),('Arriving today',arrivals,'log-in'),('Leaving today',departures,'log-out'),('Pending decisions',pending,'clock')] %}
+    <div class="panel p-5">
+        <div class="flex justify-between"><span class="muted">{{ title }}</span><i data-lucide="{{ icon }}" class="text-brand dark:text-brand-light w-5 h-5"></i></div>
+        <p class="font-bold text-3xl mt-4">{{ count }}</p>
+    </div>
+    {% endfor %}
+</section>
+<section class="rounded-2xl bg-indigo-950 text-white p-6 flex flex-wrap items-center justify-between gap-5">
+    <div><p class="text-indigo-200 text-sm">Current and upcoming confirmed stays</p>
+    <p class="font-semibold text-2xl my-1">{{ value|money }}</p>
+    <p class="text-indigo-200 text-xs">Full booking value in PKR, excluding legacy USD stays.</p></div>
+    <a class="rounded-lg border border-indigo-400 p-3 text-sm" href="{{ url_for('admin_dashboard.bookings',status='pending') }}">Review pending bookings &rarr;</a>
+</section>
+<div class="flex justify-between"><h2 class="font-semibold text-xl">Latest bookings</h2><a class="link" href="{{ url_for('admin_dashboard.bookings') }}">View all</a></div>
+{% with items=recent %}{% include 'admin/_list.html' %}{% endwith %}
+{% endblock %}

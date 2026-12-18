@@ -12,7 +12,7 @@ def hotel_date():
 
 @main.route('/')
 def home():
-    featured = Room.query.filter_by(status='available').order_by(Room.rating.desc(), Room.id).limit(3).all()
+    featured = Room.query.filter_by(status='available', currency='PKR').order_by(Room.rating.desc(), Room.id).limit(3).all()
     return render_template('main/home.html', rooms=featured)
 
 
@@ -68,7 +68,7 @@ def rooms():
     except ValueError as error:
         return render_template('main/rooms.html', rooms=[], error=str(error)), 400
 
-    query = Room.query.filter(Room.status == 'available', Room.max_guests >= guests)
+    query = Room.query.filter(Room.status == 'available', Room.currency == 'PKR', Room.max_guests >= guests)
     if args.getlist('room_type'):
         query = query.filter(Room.room_type.in_(args.getlist('room_type')))
     if low is not None:

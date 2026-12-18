@@ -46,9 +46,10 @@ A full-featured hotel booking web application built with Flask, PostgreSQL, and 
 - 🚫 **Account Deactivation** — Soft delete with password confirmation
 - ⏱️ **OTP Expiry** — Time-limited OTP codes (10 minutes)
 
-### Admin Features
-- 📊 **Admin Dashboard** — Manage users, rooms, and bookings
-- 👥 **User Management** — View, block/unblock users
+### Admin features
+- Review arrivals, departures, occupied rooms and the full value of current and upcoming confirmed PKR bookings.
+- Create rooms, set rates and capacity, and move rooms into maintenance or archive them.
+- Search bookings by guest, room or booking number. Approve or reject pending bookings and cancel confirmed bookings before check-in.
 
 ### DevOps & CI/CD
 - 🐳 **Docker** — Multi-stage Dockerfile with Docker Compose
@@ -291,10 +292,33 @@ values round to cents. Existing login cookies and reset codes will expire on upg
 
 Each room record represents one physical room. Pending and confirmed stays block
 inventory until checkout, so another guest can arrive on the checkout date. Reservations
-confirm immediately in USD without online payment. Guests can cancel before check-in
-day. Set `HOTEL_TIMEZONE` to the property's IANA timezone (default `UTC`).
+confirm immediately in PKR without online payment. Guests can cancel before check-in
+day. Set `HOTEL_TIMEZONE` to the property's IANA timezone (default `Asia/Karachi`).
 Use a stable, random `SECRET_KEY` in production and configure SMTP for recovery.
 Recovery codes expire in ten minutes, allow five attempts and have a one-minute resend delay.
+
+**Set up the first administrator**
+
+Register a normal account and verify that it belongs to the intended administrator.
+From a trusted shell connected to the intended database, run the following command
+with the registered email and confirm the prompt.
+
+```bash
+flask --app run admin promote admin@example.com
+```
+
+Sign in and open `/admin/dashboard`. An active administrator can also use the account menu.
+Promotion is available only from the application CLI.
+
+**Upgrade existing inventory to PKR**
+
+Back up your database and run `flask --app run db upgrade` before starting the updated app.
+The currency migration assumes previous rates and bookings were in USD. It preserves the
+original booking totals and hides legacy inventory from public search. Open **Rooms**,
+filter by **Unpriced**, and enter a PKR rate for each room. No exchange rate is applied.
+Downgrade is blocked once PKR data exists to avoid losing currency information.
+Rooms with current or future reservations cannot be archived or taken offline.
+New bookings confirm automatically. Pending actions apply to existing pending records.
 
 Run `python -m pytest -q` for the local test suite.
 

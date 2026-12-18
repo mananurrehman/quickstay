@@ -73,9 +73,9 @@
             </div>
         {% endif %}
 
-        <div class="flex items-center justify-between pt-3 border-t border-line dark:border-line-dark">
+        <div class="flex flex-wrap gap-3 items-center justify-between pt-3 border-t border-line dark:border-line-dark">
             <p class="text-xl font-bold text-brand dark:text-brand-light">
-                ${{ room.price_per_night }}<span class="text-xs font-normal text-content-secondary dark:text-content-dark-secondary">/night</span>
+                {{ room.price_per_night|money }}<span class="text-xs font-normal text-content-secondary dark:text-content-dark-secondary">/night</span>
             </p>
             <a href="{{ url_for('booking.room', room_id=room.id, guests=guests or 1, check_in=start or '', check_out=end or '') }}"
                class="px-4 py-2 text-sm font-medium text-white bg-brand hover:bg-brand-hover dark:bg-brand-light dark:hover:bg-brand-light-hover rounded-lg transition-all">

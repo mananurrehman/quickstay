@@ -38,3 +38,7 @@ structure.txt
 /updations.txt
 
 .venv/
+
+# Local Docker secrets
+.env.local
+.local-logins

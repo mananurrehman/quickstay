@@ -4,9 +4,13 @@ from app.extensions import db
 
 class Booking(db.Model):
     __tablename__ = 'bookings'
-    __table_args__ = (db.Index('ix_booking_history', 'user_id', 'created_at'),
-                      db.CheckConstraint('check_out_date > check_in_date AND guests_count > 0 AND total_price >= 0',
-                                         name='valid_stay'))
+    currency = db.Column(db.String(3), nullable=False, default='PKR')
+    __table_args__ = (
+        db.CheckConstraint("currency IN ('PKR', 'USD')", name='bookings_currency'),
+        db.Index('ix_booking_history', 'user_id', 'created_at'),
+        db.CheckConstraint('check_out_date > check_in_date AND guests_count > 0 AND total_price >= 0',
+                           name='valid_stay'),
+    )
 
     # Primary Key
     id = db.Column(db.Integer, primary_key=True)

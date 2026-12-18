@@ -1,0 +1,60 @@
+name: quickstay-local
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: quickstay
+      POSTGRES_DB: quickstay
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Missing local password}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "quickstay", "-d", "quickstay"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  mail:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+  web:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.11-slim
+        WORKDIR /srv
+        COPY requirements.txt .
+        RUN pip install --no-cache-dir -r requirements.txt tzdata
+        RUN useradd -m quickstay && mkdir /uploads && chown quickstay /uploads
+        USER quickstay
+    environment:
+      DATABASE_URL: postgresql://quickstay:${DB_PASSWORD}@db:5432/quickstay
+      SECRET_KEY: ${SECRET_KEY:?Missing local secret}
+      HOTEL_TIMEZONE: Asia/Karachi
+      PYTHONDONTWRITEBYTECODE: "1"
+      FLASK_APP: local_server
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ./app:/srv/app:ro
+      - ./migrations:/srv/migrations:ro
+      - ./local_server.py:/srv/local_server.py:ro
+      - uploads:/srv/app/static/images/rooms/uploads
+    command: ["sh", "-ec", "flask db upgrade && exec flask run --host=0.0.0.0 --port=5000 --reload --no-debugger"]
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/rooms', timeout=4)"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 15s
+volumes:
+  postgres:
+  uploads:
