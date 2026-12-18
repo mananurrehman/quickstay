@@ -44,16 +44,20 @@ def validate_password(password):
     return True, ""
 
 
-def validate_phone(phone):
-    """Validate phone number (optional field)"""
+def normalize_phone(phone):
+    """Accept Pakistani national numbers or international numbers with a country code."""
+    import phonenumbers
     if not phone:
-        return True, ""  # Phone is optional
-    
-    phone_regex = r'^\+?[1-9]\d{1,14}$'  # E.164 format
-    if not re.match(phone_regex, phone.replace('-', '').replace(' ', '')):
-        return False, "Invalid phone number format"
-    
-    return True, ""
+        return ''
+    if len(phone) > 24 or not re.fullmatch(r'[+0-9() -]+', phone):
+        raise ValueError('Use a Pakistani number or include the international calling code.')
+    try:
+        number = phonenumbers.parse(phone, 'PK')
+    except phonenumbers.NumberParseException:
+        raise ValueError('Enter a valid phone number.') from None
+    if not phonenumbers.is_valid_number(number):
+        raise ValueError('Enter a valid number such as 0300 1234567.')
+    return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
 
 
 def validate_username(username):
@@ -189,7 +193,8 @@ def send_password_reset_confirmation_email(email, username):
             recipients=[email]
         )
         
-        current_time = utc_now().strftime('%B %d, %Y at %I:%M %p UTC')
+        from flask import current_app
+        current_time = current_app.jinja_env.filters['localtime'](utc_now())
         
         msg.html = f"""
         <!DOCTYPE html>

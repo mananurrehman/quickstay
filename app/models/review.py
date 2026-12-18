@@ -11,6 +11,13 @@ class Review(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     room_id = db.Column(db.Integer, db.ForeignKey('rooms.id'), nullable=False)
 
+    __table_args__ = (db.CheckConstraint('rating BETWEEN 1 AND 5', name='valid_rating'),
+                      db.UniqueConstraint('booking_id', name='uq_review_booking'))
+    # Historical reviews have no verified booking.
+    booking_id = db.Column(db.Integer, db.ForeignKey('bookings.id', name='fk_review_booking'))
+    booking = db.relationship('Booking', backref=db.backref('review', uselist=False))
+    hidden = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+
     # Review Content
     rating = db.Column(db.Integer, nullable=False)  # 1-5
     comment = db.Column(db.Text, nullable=True)

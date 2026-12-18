@@ -12,13 +12,13 @@
 </style>
 {% endblock %}
 {% block content %}
-<section class="desk max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-7">
-    <nav aria-label="Administration" class="flex flex-wrap gap-1 border-b border-line dark:border-line-dark">
-        {% for view, title in [('dashboard','Overview'), ('rooms','Rooms'), ('bookings','Bookings')] %}
-        <a href="{{ url_for('admin_dashboard.' ~ view) }}" class="px-4 py-3 text-sm font-semibold border-b-2
-            {% if active == view %}border-brand text-brand dark:text-brand-light{% else %}border-transparent{% endif %}">{{ title }}</a>
+<section class="desk wrap">
+    <nav class="rail" aria-label="Administration">
+        {% for view,title,icon in [('dashboard','Overview','layout-dashboard'),('calendar_view','Calendar','calendar-days'),('rooms','Rooms','bed-double'),('bookings','Bookings','notebook-tabs'),('customers','Customers','users'),('inquiries','Inbox','mail'),('reviews','Reviews','star'),('audit_log','Audit log','history')] %}
+        <a href="{{ url_for('admin_dashboard.' ~ view) }}" {% if active == view %}aria-current="page"{% endif %}><i data-lucide="{{ icon }}"></i>{{ title }}</a>
         {% endfor %}
     </nav>
+    <div class="min-w-0 space-y-6">
     <header class="flex flex-wrap gap-3 items-center justify-between">
         <div><p class="muted">Hotel administration &middot; {{ hotel_today.strftime('%d %b %Y') }}</p>
         <h1 class="text-3xl font-bold mt-1">{{ heading }}</h1></div>
@@ -26,6 +26,7 @@
     </header>
     {% if page is defined %}
     <form class="grid sm:grid-cols-[1fr_12rem_auto_auto] items-center gap-3">
+        {% if request.args.get('night') %}<input type="hidden" name="night" value="{{ request.args.night }}">{% endif %}
         <input aria-label="Search" name="q" placeholder="{{ placeholder }}" value="{{ request.args.get('q','') }}">
         <select aria-label="Status" name="status">
             <option value="">All statuses</option>
@@ -41,9 +42,10 @@
     <div class="flex items-center gap-4">
         <span class="muted">{{ page.total }} results</span>
         {% for number,title in [(page.prev_num,'Previous'),(page.next_num,'Next')] if number %}
-        <a class="link" href="{{ url_for(request.endpoint, page=number, status=request.args.get('status'), q=request.args.get('q')) }}">{{ title }}</a>
+        <a class="link" href="{{ url_for(request.endpoint, page=number, night=request.args.get('night'), status=request.args.get('status'), q=request.args.get('q')) }}">{{ title }}</a>
         {% endfor %}
     </div>
     {% endif %}
+    </div>
 </section>
 {% endblock %}

@@ -1,4 +1,5 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort
+from app.utils import normalize_phone
+from flask import current_app, Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort
 from flask_login import login_required, current_user, login_user
 from app.extensions import db
 
@@ -13,7 +14,7 @@ def view():
     try:
         return render_template('profile/view.html')
     except Exception as e:
-        print(f"Error in profile view: {str(e)}")
+        current_app.logger.error('Profile operation failed: %s', type(e).__name__)
         abort(500)
 
 
@@ -35,8 +36,8 @@ def edit():
             # First name validation
             if not first_name:
                 errors.append('First name is required.')
-            elif len(first_name) < 3:
-                errors.append('First name must be at least 3 characters.')
+            elif len(first_name) < 2:
+                errors.append('First name must be at least 2 characters.')
             elif len(first_name) > 50:
                 errors.append('First name must not exceed 50 characters.')
 
@@ -44,11 +45,10 @@ def edit():
             if last_name and len(last_name) > 60:
                 errors.append('Last name must not exceed 60 characters.')
 
-            # Phone validation 
-            if phone:
-                import re
-                if not re.match(r'^[+]?[\d\s\-()]{7,20}$', phone):
-                    errors.append('Please enter a valid phone number.')
+            try:
+                phone = normalize_phone(phone)
+            except ValueError as error:
+                errors.append(str(error))
 
             # If there are errors, flash them and return
             if errors:
@@ -70,14 +70,14 @@ def edit():
             except Exception as e:
                 db.session.rollback()
                 flash('An error occurred while updating your profile. Please try again.', 'danger')
-                print(f"Profile update error: {str(e)}")
+                current_app.logger.error('Profile operation failed: %s', type(e).__name__)
                 return render_template('profile/edit.html')
 
         # GET request - show edit form
         return render_template('profile/edit.html')
 
     except Exception as e:
-        print(f"Error in profile edit: {str(e)}")
+        current_app.logger.error('Profile operation failed: %s', type(e).__name__)
         abort(500)
 
 
@@ -135,20 +135,21 @@ def change_password():
                 current_user.set_password(new_password)
                 db.session.commit()
 
+                login_user(current_user._get_current_object())
                 flash('Password changed successfully!', 'success')
                 return redirect(url_for('profile.view'))
 
             except Exception as e:
                 db.session.rollback()
                 flash('An error occurred while changing your password. Please try again.', 'danger')
-                print(f"Password change error: {str(e)}")
+                current_app.logger.error('Profile operation failed: %s', type(e).__name__)
                 return render_template('profile/change_password.html')
 
         # GET request - show change password form
         return render_template('profile/change_password.html')
 
     except Exception as e:
-        print(f"Error in change password: {str(e)}")
+        current_app.logger.error('Profile operation failed: %s', type(e).__name__)
         abort(500)
 
 
@@ -172,6 +173,7 @@ def delete_account():
         try:
             # Soft delete - deactivate account instead of hard delete
             current_user.is_active = False
+            current_user.session_version += 1
             current_user.clear_reset()
             db.session.commit()
 
@@ -185,11 +187,11 @@ def delete_account():
         except Exception as e:
             db.session.rollback()
             flash('An error occurred while deleting your account. Please try again.', 'danger')
-            print(f"Account deletion error: {str(e)}")
+            current_app.logger.error('Profile operation failed: %s', type(e).__name__)
             return redirect(url_for('profile.view'))
 
     except Exception as e:
-        print(f"Error in delete account: {str(e)}")
+        current_app.logger.error('Profile operation failed: %s', type(e).__name__)
         abort(500)
 
 
@@ -207,6 +209,11 @@ def export_data():
                 'email': current_user.email,
                 'phone': current_user.phone
             },
+            'bookings': [{'id': b.id, 'room': b.room.name, 'check_in': str(b.check_in_date),
+                          'check_out': str(b.check_out_date), 'guests': b.guests_count, 'status': b.status,
+                          'currency': b.currency, 'total': str(b.total_price)} for b in current_user.bookings],
+            'reviews': [{'rating': r.rating, 'comment': r.comment, 'booking': r.booking_id}
+                        for r in current_user.reviews],
             'account_info': {
                 'role': current_user.role,
                 'is_active': current_user.is_active,
@@ -221,6 +228,6 @@ def export_data():
         return response
 
     except Exception as e:
-        print(f"Error in export data: {str(e)}")
+        current_app.logger.error('Profile operation failed: %s', type(e).__name__)
         flash('An error occurred while exporting your data.', 'danger')
         return redirect(url_for('profile.view'))

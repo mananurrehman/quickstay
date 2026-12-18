@@ -5,6 +5,18 @@
     <a class="text-brand dark:text-brand-light" href="{{ url_for('main.rooms') }}">&larr; Browse rooms</a>
     <div class="mt-6 rounded-2xl border border-line dark:border-line-dark p-6 md:p-10 bg-bg-surface dark:bg-bg-dark-surface">
         <p class="text-sm text-brand dark:text-brand-light">{{ room.room_type }} &middot; Up to {{ room.max_guests }} guests</p>
+        {% set pictures=([room.image] if room.image and room.image!='default_room.jpg' else []) + (room.gallery or []) %}
+        {% if pictures %}
+        <button type="button" id="enlarge" aria-label="Enlarge room photo" class="w-full relative my-5">
+            <img id="primaryPhoto" class="rounded-xl w-full max-h-96 object-cover" src="{{ url_for('static',filename='images/rooms/' ~ pictures[0]) }}" alt="{{ room.name }}">
+            <span class="absolute bottom-3 right-3 px-3 py-1 bg-black/70 text-white rounded-lg text-sm">Expand</span>
+        </button>
+        {% if pictures|length > 1 %}<div class="flex flex-wrap gap-2">
+        {% for photo in pictures %}<button type="button" class="thumb" aria-label="Show picture {{ loop.index }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><img src="{{ url_for('static',filename='images/rooms/' ~ photo) }}" class="rounded-lg w-20 h-16 object-cover" alt=""></button>{% endfor %}
+        </div>{% endif %}
+        {% if pictures[0].startswith('demo/') %}<small>Illustrative preview photo</small>{% endif %}
+        <dialog id="viewer"><form method="dialog" class="text-right"><button class="btn">Close</button></form><img alt="{{ room.name }}" class="max-h-[75vh] mx-auto mt-3"></dialog>
+        {% endif %}
         <h1 class="text-3xl font-bold my-3">{{ room.name }}</h1>
         <p>{{ room.description or '' }}</p>
         <p class="text-sm mt-3">{{ room.get_amenities_list() | join(', ') }}</p>
@@ -28,13 +40,25 @@
                 </label>
                 {% endfor %}
             </div>
-            <output class="block font-semibold" aria-live="polite"></output>
+            <output class="block font-semibold" aria-live="polite"></output><p id="availability" role="status" class="accent"></p>
             <p class="text-sm">Cancel before your check-in date ({{ config.HOTEL_TIMEZONE }}). No payment is collected online.</p>
             <button class="px-5 py-3 rounded-lg bg-brand text-white font-semibold">
                 {{ 'Confirm reservation' if current_user.is_authenticated else 'Sign in to reserve' }}
             </button>
         </form>
     </div>
+    <section class="space-y-4 mt-10">
+        <h2 class="text-2xl font-bold">Guest reviews{% if reviews.total %} &middot; {{ room.rating }}/5 ({{ reviews.total }}){% endif %}</h2>
+        {% for review in reviews.items %}
+        <article class="border-t border-line dark:border-line-dark py-4">
+            <p class="font-semibold">{{ review.rating }}/5 &middot; Verified stay &middot; {{ review.created_at|localtime }}</p>
+            <p class="whitespace-pre-wrap break-words mt-2">{{ review.comment or 'Rating only' }}</p>
+        </article>
+        {% else %}<p>No verified reviews yet.</p>{% endfor %}
+        {% for num,label in [(reviews.prev_num,'Newer reviews'),(reviews.next_num,'Older reviews')] if num %}
+        <a class="text-brand mr-4" href="{{ url_for('booking.room',room_id=room.id,page=num,check_in=fields.get('check_in'),check_out=fields.get('check_out'),guests=fields.get('guests')) }}">{{ label }}</a>
+        {% endfor %}
+    </section>
 </section>
 <script>
 const stayForm = document.getElementById('stay');
@@ -44,7 +68,7 @@ function updateStay() {
     fields.check_out.setCustomValidity(nights <= 0 ? 'Choose a later checkout date.' : '');
     const total = nights * Number('{{ room.price_per_night }}');
     stayForm.querySelector('output').textContent = nights > 0
-        ? nights + (nights === 1 ? ' night' : ' nights') + ' / PKR ' + total.toLocaleString('en-PK', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' total'
+        ? nights + (nights === 1 ? ' night' : ' nights') + ' x {{ room.price_per_night|money }} = PKR ' + total.toLocaleString('en-PK', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' total'
         : 'Choose dates to see your total.';
     if (fields.next) {
         const query = new URLSearchParams();
@@ -52,7 +76,45 @@ function updateStay() {
         fields.next.value = location.pathname + '?' + query;
     }
 }
-stayForm.addEventListener('input', updateStay);
+let pending;
+async function checkDates() {
+    updateStay();
+    pending?.abort();
+    const status = document.querySelector('#availability');
+    const button = stayForm.querySelector('button');
+    button.disabled = false;
+    status.textContent = '';
+    if (!stayForm.checkValidity()) return;
+    const params = new URLSearchParams();
+    for(const key of ['check_in','check_out','guests']) params.set(key, stayForm.elements[key].value);
+    pending = new AbortController();
+    status.textContent = 'Checking availability...';
+    button.disabled = true;
+    try {
+        const response = await fetch(location.pathname + '/availability?' + params, {signal:pending.signal});
+        const data = await response.json();
+        const changed = data.rate && data.rate !== '{{ room.price_per_night }}';
+        status.textContent = data.error || (changed ? 'Rate changed. Reload to review the new price.' :
+            data.available ? 'Available for this stay' : 'Unavailable. Change dates or guest count.');
+        button.disabled = !data.available || changed;
+    } catch(e) {
+        if(e.name !== 'AbortError') {
+            status.textContent = 'Availability will be checked when you submit.';
+            button.disabled = false;
+        }
+    }
+}
+stayForm.addEventListener('input', checkDates);
+window.addEventListener('pageshow', checkDates);
+const primary = document.querySelector('#primaryPhoto');
+document.querySelectorAll('.thumb').forEach(btn => btn.onclick = () => {
+    primary.src = btn.querySelector('img').src;
+    document.querySelectorAll('.thumb').forEach(el => el.setAttribute('aria-pressed', String(el===btn)));
+});
+if(primary) document.querySelector('#enlarge').onclick = () => {
+    document.querySelector('#viewer img').src = primary.src;
+    document.querySelector('#viewer').showModal();
+};
 updateStay();
 </script>
 {% endblock %}

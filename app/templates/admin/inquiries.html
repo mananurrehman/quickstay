@@ -1,0 +1,33 @@
+{% extends 'admin/layout.html' %}
+{% set active = 'inquiries' %}
+{% set heading = 'Contact inbox' %}
+{% set placeholder = 'Sender, subject or message' %}
+{% block workspace %}
+{% if queued %}
+<form method="post" class="panel row" action="{{ url_for('admin_dashboard.retry_mail') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <span>Unsent booking and contact emails &middot; {{ queued }}</span>
+    <button class="action">Retry delivery (up to 10)</button>
+</form>
+{% endif %}
+<section class="space-y-4">
+{% for item in page.items %}
+    <article class="panel p-6 space-y-3 break-words">
+        <p class="muted">#{{ item.id }} &middot; {{ item.created_at|localtime }} &middot; {{ 'Closed' if item.closed else 'Open' }}</p>
+        <h2 class="font-bold text-lg">{{ item.subject }}</h2>
+        <p class="muted">{{ item.name }} &middot; {{ item.email }}</p>
+        <p class="whitespace-pre-wrap">{{ item.message }}</p>
+        {% if item.reply %}
+        <div class="border-l-2 border-brand pl-4"><h3 class="font-medium">Your reply</h3><p class="whitespace-pre-wrap">{{ item.reply }}</p></div>
+        {% elif not item.closed %}
+        <form class="space-y-3" method="post" action="{{ url_for('admin_dashboard.handle_inquiry',inquiry_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Reply to {{ item.email }}<textarea rows="3" required maxlength="4000" name="reply"></textarea></label>
+            <button class="action" name="action" value="reply">Send reply and close</button>
+            <button class="link ml-3" name="action" value="close" formnovalidate>Close without replying</button>
+        </form>
+        {% endif %}
+    </article>
+{% else %}<p class="panel p-6">No inquiries to show.</p>{% endfor %}
+</section>
+{% endblock %}

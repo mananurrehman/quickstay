@@ -4,8 +4,12 @@ from flask_login import current_user, login_required
 from sqlalchemy import or_
 
 from app.extensions import db
-from app.models import Booking, Room, User
+from app.models import Booking, Room, User, Inquiry, Review, Outbox, AdminEvent
+from app.security import audit
+from app.notifications import booking_notice, commit_notice, deliver
+from app.photos import save_photo, discard_photo
 from app.stays import price, today
+from . import reports
 
 admin_dashboard = Blueprint('admin_dashboard', __name__, url_prefix='/admin', cli_group='admin')
 TYPES = ('Standard', 'Deluxe', 'Premium', 'Family')
@@ -21,7 +25,12 @@ def promote(email):
     user = User.query.filter_by(email=email.strip().lower(), is_active=True).first()
     if not user:
         raise click.ClickException('No active account found.')
+    if user.is_admin():
+        raise click.ClickException('This account already has administrator access.')
     user.role = 'admin'
+    user.session_version += 1
+    user.clear_reset()
+    audit('promote', 'customer', user.id, cli=True)
     db.session.commit()
     click.echo(f'Administrator access enabled for {user.username}.')
 
@@ -57,7 +66,21 @@ def dashboard():
                            occupied=occupied, value=value,
                            pending=Booking.query.filter_by(status='pending').count(),
                            unpriced=Room.query.filter_by(currency='USD').count(),
-                           recent=booking_query().order_by(Booking.id.desc()).limit(6).all())
+                           report=reports.period(),
+                           recent=booking_query().order_by(Booking.updated_at.desc(), Booking.id.desc()).limit(6).all())
+
+
+@admin_dashboard.get('/calendar')
+def calendar_view():
+    return render_template('admin/calendar.html', month=reports.calendar_month())
+
+
+@admin_dashboard.get('/occupancy.csv')
+def occupancy_csv():
+    response = reports.summary_csv(reports.period())
+    audit('export', 'occupancy')
+    db.session.commit()
+    return response
 
 
 @admin_dashboard.get('/rooms')
@@ -111,15 +134,51 @@ def edit_room(room_id=None):
     room = query.first_or_404() if room_id else Room(status='available', max_guests=2)
     error = None
     if request.method == 'POST':
+        added = []
         try:
             if room.id and request.form.get('version') != str(room.updated_at):
                 raise ValueError('Another admin changed this room. Reload before saving.')
+            old_photo = room.image
             validate_room(room, request.form)
+            existing = room.gallery or []
+            removed = [name for name in existing if name in request.form.getlist('remove_gallery')]
+            kept = [name for name in existing if name not in removed]
+            files = [upload for upload in request.files.getlist('gallery') if upload.filename]
+            if len(kept) + len(files) > 5:
+                raise ValueError('Choose up to five gallery photos in addition to the cover.')
+            for upload in files:
+                added.append(save_photo(upload))
+            room.gallery = kept + added
+            photo = save_photo(request.files.get('photo'))
+            if photo or request.form.get('remove_photo'):
+                room.image = photo or 'default_room.jpg'
+        except OSError:
+            for filename in added:
+                discard_photo(filename)
+            db.session.rollback()
+            flash('Photo storage is unavailable. Your changes were not saved.', 'danger')
+            return redirect(request.path, 303)
         except ValueError as exc:
+            for filename in added:
+                discard_photo(filename)
+            db.session.rollback()
             error = str(exc)
         else:
             db.session.add(room)
-            db.session.commit()
+            try:
+                db.session.flush()
+                audit('edit' if room_id else 'create', 'room', room.id)
+                db.session.commit()
+            except Exception:
+                for filename in added:
+                    discard_photo(filename)
+                db.session.rollback()
+                discard_photo(photo)
+                raise
+            for filename in removed:
+                discard_photo(filename)
+            if old_photo != room.image:
+                discard_photo(old_photo)
             current_app.logger.info('Admin %s saved room %s', current_user.id, room.id)
             flash('Room saved.', 'success')
             return redirect(url_for('admin_dashboard.rooms'), 303)
@@ -130,6 +189,10 @@ def edit_room(room_id=None):
 @admin_dashboard.get('/bookings')
 def bookings():
     query = booking_query().join(User).join(Room, Booking.room_id == Room.id)
+    if request.args.get('night'):
+        day = reports.parse_day(request.args['night'])
+        query = query.filter(Booking.check_in_date <= day, Booking.check_out_date > day,
+                             Booking.status.in_(['pending', 'confirmed']))
     state = request.args.get('status')
     if state in BOOKING_STATES:
         query = query.filter(Booking.status == state)
@@ -140,6 +203,11 @@ def bookings():
         if term.isascii() and term.isdigit() and len(term) <= 10:
             matches.append(Booking.id == int(term))
         query = query.filter(or_(*matches))
+    if request.args.get('export') == 'csv':
+        response = reports.reservations_csv(query)
+        audit('export', 'bookings')
+        db.session.commit()
+        return response
     page = query.order_by(Booking.id.desc()).paginate(per_page=20)
     return render_template('admin/bookings.html', page=page, states=BOOKING_STATES)
 
@@ -161,7 +229,138 @@ def decide(booking_id):
         item.status = 'cancelled'
     else:
         abort(409, 'This action is no longer available. Refresh the bookings list.')
-    db.session.commit()
+    audit(action, 'booking', item.id)
+    booking_notice(item, 'approved' if action == 'approve' else item.status)
     current_app.logger.info('Admin %s changed booking %s to %s', current_user.id, item.id, item.status)
     flash(f'Booking #{item.id} {item.status}.', 'success')
     return redirect(url_for('admin_dashboard.bookings'), 303)
+
+
+def search(query, fields):
+    term = request.args.get('q', '').strip()
+    if term:
+        query = query.filter(or_(*(field.icontains(term, autoescape=True) for field in fields)))
+    return query
+
+
+@admin_dashboard.get('/customers')
+def customers():
+    query = search(User.query.filter_by(role='user'), [User.username, User.first_name, User.last_name, User.email])
+    state = request.args.get('status')
+    if state == 'active':
+        query = query.filter_by(is_active=True)
+    elif state == 'blocked':
+        query = query.filter_by(blocked_by_admin=True)
+    elif state == 'deactivated':
+        query = query.filter_by(is_active=False, blocked_by_admin=False)
+    return render_template('admin/customers.html', states=('active', 'blocked', 'deactivated'),
+                           page=query.order_by(User.id.desc()).paginate(per_page=20))
+
+
+@admin_dashboard.post('/customers/<int:user_id>')
+def customer_access(user_id):
+    user = User.query.filter_by(id=user_id, role='user').with_for_update().first_or_404()
+    action = request.form.get('action')
+    if action == 'block' and user.is_active:
+        user.blocked_by_admin = True
+        user.is_active = False
+    elif action == 'unblock' and user.blocked_by_admin:
+        user.blocked_by_admin = False
+        user.is_active = True
+    else:
+        abort(409, 'This account cannot be changed with that action.')
+    user.session_version += 1
+    user.clear_reset()
+    audit(action, 'customer', user_id)
+    db.session.commit()
+    current_app.logger.info('Admin %s performed %s on customer %s', current_user.id, action, user_id)
+    flash('Customer access updated.', 'success')
+    return redirect(url_for('admin_dashboard.customers'), 303)
+
+
+@admin_dashboard.get('/inquiries')
+def inquiries():
+    query = search(Inquiry.query, [Inquiry.name, Inquiry.email, Inquiry.subject, Inquiry.message])
+    state = request.args.get('status')
+    if state in ('open', 'closed'):
+        query = query.filter_by(closed=state == 'closed')
+    return render_template('admin/inquiries.html', states=('open', 'closed'), queued=Outbox.query.count(),
+                           page=query.order_by(Inquiry.closed, Inquiry.id.desc()).paginate(per_page=15))
+
+
+@admin_dashboard.post('/inquiries/<int:inquiry_id>')
+def handle_inquiry(inquiry_id):
+    item = Inquiry.query.filter_by(id=inquiry_id).with_for_update().first_or_404()
+    action = request.form.get('action')
+    if action == 'reply' and not item.closed and not item.reply:
+        reply = request.form.get('reply', '').strip()
+        if not reply or len(reply) > 4000:
+            abort(400, 'Write a reply up to 4,000 characters.')
+        item.reply, item.closed = reply, True
+        audit('reply', 'inquiry', item.id)
+        sent = commit_notice(item.email, f'QuickStay response to inquiry #{item.id}', reply)
+        flash('Reply sent.' if sent else 'Reply saved. Retry delivery from the inbox.', 'info')
+    elif action == 'close' and not item.closed:
+        item.closed = True
+        audit('close', 'inquiry', item.id)
+        db.session.commit()
+        flash('Inquiry closed.', 'success')
+    else:
+        abort(409)
+    return redirect(url_for('admin_dashboard.inquiries'), 303)
+
+
+@admin_dashboard.post('/inquiries/retry')
+def retry_mail():
+    ids = [row.id for row in Outbox.query.order_by(Outbox.id).limit(10)]
+    audit('retry delivery', 'outbox')
+    db.session.commit()
+    count = sum(deliver(key) for key in ids)
+    flash(f'Delivered {count} of {len(ids)} queued messages.', 'info')
+    return redirect(url_for('admin_dashboard.inquiries'), 303)
+
+
+@admin_dashboard.get('/reviews')
+def reviews():
+    query = search(Review.query.join(Room).options(db.joinedload(Review.room)),
+                   [Room.name, Review.comment])
+    state = request.args.get('status')
+    if state in ('visible', 'hidden'):
+        query = query.filter(Review.hidden == (state == 'hidden'))
+    query = query.filter(Review.booking_id.isnot(None))
+    return render_template('admin/reviews.html', states=('visible', 'hidden'),
+                           page=query.order_by(Review.id.desc()).paginate(per_page=20))
+
+
+@admin_dashboard.post('/reviews/<int:review_id>')
+def moderate(review_id):
+    item = Review.query.filter(Review.id == review_id, Review.booking_id.isnot(None)).with_for_update().first_or_404()
+    action = request.form.get('action')
+    if action not in ('hide', 'restore'):
+        abort(400)
+    room = Room.query.filter_by(id=item.room_id).with_for_update().one()
+    audit(action, 'review', item.id)
+    item.hidden = action == 'hide'
+    room.update_rating()
+    db.session.commit()
+    flash('Review visibility updated.', 'success')
+    return redirect(url_for('admin_dashboard.reviews'), 303)
+
+
+@admin_dashboard.get('/audit')
+def audit_log():
+    query = AdminEvent.query.outerjoin(User, User.id == AdminEvent.actor_id)
+    term = request.args.get('q', '').strip()
+    if term:
+        matches = [field.icontains(term, autoescape=True) for field in
+                   (User.username, AdminEvent.action, AdminEvent.target)]
+        if term.isascii() and term.isdigit() and len(term) <= 9:
+            matches.append(AdminEvent.target_id == int(term))
+        query = query.filter(or_(*matches))
+    targets = ('room', 'booking', 'customer', 'review', 'inquiry', 'outbox', 'occupancy', 'bookings')
+    if request.args.get('status') in targets:
+        query = query.filter(AdminEvent.target == request.args['status'])
+    page = query.order_by(AdminEvent.id.desc()).paginate(per_page=30)
+    actors = {user.id: user.username for user in User.query.filter(
+        User.id.in_([event.actor_id for event in page.items if event.actor_id])).all()}
+    return render_template('admin/audit.html', page=page, actors=actors, states=targets)

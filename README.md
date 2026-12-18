@@ -51,6 +51,17 @@ A full-featured hotel booking web application built with Flask, PostgreSQL, and 
 - Create rooms, set rates and capacity, and move rooms into maintenance or archive them.
 - Search bookings by guest, room or booking number. Approve or reject pending bookings and cancel confirmed bookings before check-in.
 
+- Upload, replace or remove one cover and up to five additional photos per room. Use a still JPEG, PNG or WebP up to 5 MiB and 16 megapixels. Back up the uploads volume with the database.
+- Search customer accounts and block or restore access. Blocking revokes sessions and recovery codes. It does not cancel stays or reactivate self-deactivated accounts.
+- Use **Inbox** to search, reply to or close inquiries. A reply closes the inquiry. The retry button attempts up to ten unsent booking and contact emails.
+- Use **Reviews** to hide or restore verified comments. Only visible reviews count toward the room rating.
+
+### Guest services
+
+Guests can leave one rating and optional public comment per confirmed stay beginning on the checkout date in the hotel timezone. The room page and homepage display verified reviews without guest names.
+
+Set `CONTACT_INBOX` to the hotel's support email. It defaults to `MAIL_USERNAME`. Without either setting, inquiries remain available in the admin inbox. Configure SMTP to deliver notifications for new bookings, approvals, rejections and cancellations. The local Docker setup captures messages in Mailpit. For hosting, migrate uploaded files to persistent storage before deploying on an ephemeral filesystem.
+
 ### DevOps & CI/CD
 - 🐳 **Docker** — Multi-stage Dockerfile with Docker Compose
 - 🔄 **Jenkins Pipeline** — Automated CI/CD with auto-deploy
@@ -173,55 +184,7 @@ QuickStay/
 
 ### Option 1: Docker Deployment (Recommended)
 
-**Step 1: Clone the repository**
-
-```bash
-git clone https://github.com/mananurrehman/quickstay.git
-cd quickstay
-```
-
-**Step 2: Create environment file**
-```
-cp .env.example .env.production
-```
-Edit .env.production with your values:
-```
-# Flask
-SECRET_KEY=your-super-secret-key-change-this
-FLASK_ENV=production
-
-# Database
-DATABASE_URL=postgresql://quickstay_user:quickstay123@db:5432/quickstay
-
-# Email (Gmail SMTP)
-MAIL_SERVER=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USE_TLS=True
-MAIL_USERNAME=your-email@gmail.com
-MAIL_PASSWORD=your-gmail-app-password
-MAIL_DEFAULT_SENDER=your-email@gmail.com
-```
-**Step 3: Create required directories**
-```
-sudo mkdir -p /home/ubuntu/quickstay-data/postgres
-sudo mkdir -p /home/ubuntu/quickstay-data/uploads
-```
-**Step 4: Build and run**
-```
-docker compose up -d --build
-```
-**Step 5: Verify**
-```
-# Check containers are running
-docker compose ps
-
-# Check logs
-docker compose logs -f web
-```
-**Step 6: Access the application**
-```
-http://localhost:5000
-```
+Follow [LOCAL.md](LOCAL.md) for the WSL preview with PostgreSQL and Mailpit on loopback. The production container has separate requirements under Deployment.
 
 ### Option 2: Manual Setup
 **Step 1: Clone the repository**
@@ -252,9 +215,9 @@ cp .env.example .env
 Edit .env with your values:
 ```
 # Flask
-SECRET_KEY=your-secret-key
+SECRET_KEY=replace-with-a-generated-secret
 FLASK_ENV=development
-FLASK_DEBUG=True
+FLASK_DEBUG=False
 
 # Database
 DATABASE_URL=postgresql://username:password@localhost:5432/quickstay
@@ -262,7 +225,6 @@ DATABASE_URL=postgresql://username:password@localhost:5432/quickstay
 # Email (Gmail SMTP)
 MAIL_SERVER=smtp.gmail.com
 MAIL_PORT=587
-MAIL_USE_TLS=True
 MAIL_USERNAME=your-email@gmail.com
 MAIL_PASSWORD=your-gmail-app-password
 MAIL_DEFAULT_SENDER=your-email@gmail.com
@@ -273,9 +235,8 @@ MAIL_DEFAULT_SENDER=your-email@gmail.com
 psql -U postgres
 
 # Create database and user
-CREATE DATABASE quickstay;
 CREATE USER quickstay_user WITH PASSWORD 'your_password';
-GRANT ALL PRIVILEGES ON DATABASE quickstay TO quickstay_user;
+CREATE DATABASE quickstay OWNER quickstay_user;
 \q
 ```
 **Step 6: Run database migrations**
@@ -335,12 +296,11 @@ http://localhost:5000
 | Variable | Description | Required | Default |
 |---|---|---|---|
 | SECRET_KEY | Flask secret key for sessions | ✅ | None |
-| FLASK_ENV | Environment (development/production) | ✅ | development |
+| FLASK_ENV | Environment (development/production) | Required | production |
 | FLASK_DEBUG | Debug mode (True/False) | ❌ | False |
 | DATABASE_URL | PostgreSQL connection string | ✅ | None |
 | MAIL_SERVER | SMTP server address | ✅ | smtp.gmail.com |
 | MAIL_PORT | SMTP port | ✅ | 587 |
-| MAIL_USE_TLS | Enable TLS | ✅ | True |
 | MAIL_USERNAME | SMTP email address | ✅ | None |
 | MAIL_PASSWORD | SMTP password/app password | ✅ | None |
 | MAIL_DEFAULT_SENDER | Default sender email | ✅ | None |
@@ -435,66 +395,29 @@ The pipeline uses Poll SCM to check for new commits:
 Schedule: H/5 * * * *  (every 5 minutes)
 ```
 ## 🚢 Deployment
-#### Docker Deployment Flow
-```
-docker compose up -d --build
-         ↓
-┌─────────────────────────────┐
-│  PostgreSQL Container       │
-│  - Health check passes      │
-│  - Database ready           │
-└──────────────┬──────────────┘
-               ↓
-┌─────────────────────────────┐
-│  Flask App Container        │
-│  1. Wait for database       │
-│  2. Run migrations          │
-│  3. Start Flask server      │
-└─────────────────────────────┘
-         ↓
-   App live on port 5000
-```
-#### Useful Docker Commands
-```
-# Start all services
-docker compose up -d --build
+### Production configuration
 
-# Stop all services
-docker compose down
+The WSGI entrypoint defaults to production. Copy `.env.example` to a private file or configure a hosting secret store.
 
-# View running containers
-docker compose ps
+- Set `FLASK_ENV=production` and disable debug. Generate a stable signing key with `python -c "import secrets; print(secrets.token_hex(32))"`. Share it across workers.
+- Supply a PostgreSQL `DATABASE_URL`. Back up the database and uploads before migrating. Hosted releases should run `flask --app run db upgrade` once before serving traffic.
+- Set `TRUSTED_HOSTS` to comma-separated public hostnames without schemes. Terminate TLS and redirect HTTP to HTTPS at the edge. Production uses secure host-only cookies and HSTS.
+- Keep `TRUSTED_PROXY_HOPS=0` unless all requests pass through a known number of proxies that sanitize forwarded headers. Verify the client address and HTTPS scheme at rollout.
+- Provide authenticated STARTTLS SMTP with `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` and an authorized sender. Verify real delivery before public registration.
+- The standalone Docker image starts two Gunicorn workers. For legacy VM Compose, prepare the bind paths, set a URL-safe `POSTGRES_PASSWORD` in `.env.production` and run `docker compose --env-file .env.production up -d --build`. Existing passwords also need updating in PostgreSQL. Only loopback port 5000 is published.
 
-# View logs (live)
-docker compose logs -f web
+### Account protection and operations
 
-# View database logs
-docker compose logs -f db
+New registrations require a six-digit email code in the original browser. It expires in ten minutes, allows five attempts and can be resent after one minute. Pending registrations store profile details, a password hash and a keyed code digest until verification or cleanup. Existing users retain access.
 
-# Restart app only
-docker compose restart web
+Login allows 10 submissions per identifier and 40 per source in 15 minutes. Registration allows 5 per email and 12 per source each hour. All submissions count. HTTP 429 includes Retry-After. Expired records are cleaned opportunistically. Run `flask --app run purge-expired` regularly on low-traffic systems.
 
-# Rebuild app only
-docker compose up -d --build web
+Sessions expire after 30 minutes of inactivity. Customers can opt into seven-day remember cookies. Administrators must sign in again. Sign-out requires a CSRF-protected POST.
 
-# Enter app container
-docker exec -it quickstay-web bash
+Use **Admin > Audit log** to search administrative actions and exports. CLI promotions are labeled separately. Store external copies if tamper resistance is required. Use the response header `X-Request-ID` to correlate errors with application logs. Keep cookies and request bodies out of proxy logs.
 
-# Enter database container
-docker exec -it quickstay-db psql -U quickstay_user -d quickstay
-```
-#### Production Checklist
-```
-☐ Set strong SECRET_KEY (use: python -c "import secrets; print(secrets.token_hex(32))")
-☐ Set FLASK_ENV=production
-☐ Set FLASK_DEBUG=False
-☐ Configure real SMTP credentials
-☐ Use strong database password
-☐ Create data directories for volumes
-☐ Setup firewall (allow only ports 5000, 22)
-☐ Configure SSL/HTTPS (recommended)
-☐ Setup regular database backups
-```
+Before each release run `pip-audit` against a clean install, `python -m bandit -ll -r app run.py` and `python -m pytest -q`.
+
 ## 📸 Screenshots
 
 #### Home

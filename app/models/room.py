@@ -25,6 +25,7 @@ class Room(db.Model):
     amenities = db.Column(db.Text, nullable=True)  # "WiFi,TV,AC etc"
 
     # Image
+    gallery = db.Column(db.JSON)
     image = db.Column(db.String(256), nullable=True, default='default_room.jpg')
 
     # Status
@@ -87,16 +88,11 @@ class Room(db.Model):
 
     # Rating
     def update_rating(self):
-        try:
-            from app.models.review import Review
-            reviews = self.reviews.all()
-            if reviews:
-                total = sum(r.rating for r in reviews)
-                self.rating = round(total / len(reviews), 1)
-            else:
-                self.rating = 0.0
-        except Exception as e:
-            self.rating = 0.0
+        from app.models.review import Review
+        average = db.session.query(db.func.avg(Review.rating)).filter(
+            Review.room_id == self.id, Review.hidden.is_(False), Review.booking_id.isnot(None)
+        ).scalar()
+        self.rating = round(float(average or 0), 1)
 
     # Represenation 
     def __repr__(self):

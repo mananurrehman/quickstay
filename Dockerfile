@@ -45,7 +45,7 @@ USER quickstay
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD curl -f http://localhost:5000/ || exit 1
+    CMD curl -fsS -H "Host: ${TRUSTED_HOSTS%%,*}" http://127.0.0.1:5000/ || exit 1
 
 # Use entrypoint instead of CMD
 ENTRYPOINT ["/app/entrypoint.sh"]
