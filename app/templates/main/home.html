@@ -63,7 +63,7 @@
                                     <option value="2" selected>2 Guests</option>
                                     <option value="3">3 Guests</option>
                                     <option value="4">4 Guests</option>
-                                    <option value="5">5+ Guests</option>
+                                    <option value="5">5 Guests</option>
                                 </select>
                             </div>
                         </div>
@@ -216,129 +216,11 @@
 
             <!-- Rooms Grid -->
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
-                <!-- Room Card 1 -->
-                <div class="bg-bg-surface dark:bg-bg-dark-surface border border-line dark:border-line-dark rounded-xl overflow-hidden hover:shadow-lg hover:border-brand/20 dark:hover:border-brand-light/20 transition-all duration-300 group">
-                    <div class="h-52 bg-gradient-to-br from-brand/10 to-blue-400/10 dark:from-brand-light/10 dark:to-blue-300/10 flex items-center justify-center relative">
-                        <i data-lucide="image" class="w-12 h-12 text-brand/20 dark:text-brand-light/20"></i>
-                        <span class="absolute top-3 right-3 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300">
-                            Available
-                        </span>
-                    </div>
-                    <div class="p-5 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-medium text-brand dark:text-brand-light bg-brand/10 dark:bg-brand-light/10 px-2 py-0.5 rounded">Standard</span>
-                            <div class="flex items-center space-x-1">
-                                <i data-lucide="star" class="w-3.5 h-3.5 text-yellow-400 fill-yellow-400"></i>
-                                <span class="text-xs font-medium text-content-secondary dark:text-content-dark-secondary">4.5</span>
-                            </div>
-                        </div>
-                        <h3 class="text-lg font-semibold text-content-primary dark:text-content-dark-primary group-hover:text-brand dark:group-hover:text-brand-light transition-colors">
-                            Standard Comfort Room
-                        </h3>
-                        <div class="flex items-center space-x-4 text-xs text-content-secondary dark:text-content-dark-secondary">
-                            <span class="flex items-center space-x-1">
-                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                                <span>2 Guests</span>
-                            </span>
-                            <span class="flex items-center space-x-1">
-                                <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
-                                <span>25 sqm</span>
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-between pt-3 border-t border-line dark:border-line-dark">
-                            <p class="text-xl font-bold text-brand dark:text-brand-light">
-                                $99<span class="text-xs font-normal text-content-secondary dark:text-content-dark-secondary">/night</span>
-                            </p>
-                            <a href="{{ url_for('main.rooms') }}"
-                               class="px-4 py-2 text-sm font-medium text-white bg-brand hover:bg-brand-hover dark:bg-brand-light dark:hover:bg-brand-light-hover rounded-lg transition-all">
-                                Book Now
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Room Card 2 -->
-                <div class="bg-bg-surface dark:bg-bg-dark-surface border border-line dark:border-line-dark rounded-xl overflow-hidden hover:shadow-lg hover:border-brand/20 dark:hover:border-brand-light/20 transition-all duration-300 group">
-                    <div class="h-52 bg-gradient-to-br from-purple-500/10 to-pink-400/10 dark:from-purple-400/10 dark:to-pink-300/10 flex items-center justify-center relative">
-                        <i data-lucide="image" class="w-12 h-12 text-purple-500/20 dark:text-purple-400/20"></i>
-                        <span class="absolute top-3 right-3 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300">
-                            Available
-                        </span>
-                    </div>
-                    <div class="p-5 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-medium text-brand dark:text-brand-light bg-brand/10 dark:bg-brand-light/10 px-2 py-0.5 rounded">Deluxe</span>
-                            <div class="flex items-center space-x-1">
-                                <i data-lucide="star" class="w-3.5 h-3.5 text-yellow-400 fill-yellow-400"></i>
-                                <span class="text-xs font-medium text-content-secondary dark:text-content-dark-secondary">4.8</span>
-                            </div>
-                        </div>
-                        <h3 class="text-lg font-semibold text-content-primary dark:text-content-dark-primary group-hover:text-brand dark:group-hover:text-brand-light transition-colors">
-                            Deluxe Ocean Suite
-                        </h3>
-                        <div class="flex items-center space-x-4 text-xs text-content-secondary dark:text-content-dark-secondary">
-                            <span class="flex items-center space-x-1">
-                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                                <span>3 Guests</span>
-                            </span>
-                            <span class="flex items-center space-x-1">
-                                <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
-                                <span>40 sqm</span>
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-between pt-3 border-t border-line dark:border-line-dark">
-                            <p class="text-xl font-bold text-brand dark:text-brand-light">
-                                $199<span class="text-xs font-normal text-content-secondary dark:text-content-dark-secondary">/night</span>
-                            </p>
-                            <a href="{{ url_for('main.rooms') }}"
-                               class="px-4 py-2 text-sm font-medium text-white bg-brand hover:bg-brand-hover dark:bg-brand-light dark:hover:bg-brand-light-hover rounded-lg transition-all">
-                                Book Now
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Room Card 3 -->
-                <div class="bg-bg-surface dark:bg-bg-dark-surface border border-line dark:border-line-dark rounded-xl overflow-hidden hover:shadow-lg hover:border-brand/20 dark:hover:border-brand-light/20 transition-all duration-300 group">
-                    <div class="h-52 bg-gradient-to-br from-emerald-500/10 to-teal-400/10 dark:from-emerald-400/10 dark:to-teal-300/10 flex items-center justify-center relative">
-                        <i data-lucide="image" class="w-12 h-12 text-emerald-500/20 dark:text-emerald-400/20"></i>
-                        <span class="absolute top-3 right-3 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300">
-                            Available
-                        </span>
-                    </div>
-                    <div class="p-5 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-medium text-brand dark:text-brand-light bg-brand/10 dark:bg-brand-light/10 px-2 py-0.5 rounded">Premium</span>
-                            <div class="flex items-center space-x-1">
-                                <i data-lucide="star" class="w-3.5 h-3.5 text-yellow-400 fill-yellow-400"></i>
-                                <span class="text-xs font-medium text-content-secondary dark:text-content-dark-secondary">4.9</span>
-                            </div>
-                        </div>
-                        <h3 class="text-lg font-semibold text-content-primary dark:text-content-dark-primary group-hover:text-brand dark:group-hover:text-brand-light transition-colors">
-                            Premium Executive Room
-                        </h3>
-                        <div class="flex items-center space-x-4 text-xs text-content-secondary dark:text-content-dark-secondary">
-                            <span class="flex items-center space-x-1">
-                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                                <span>4 Guests</span>
-                            </span>
-                            <span class="flex items-center space-x-1">
-                                <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
-                                <span>55 sqm</span>
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-between pt-3 border-t border-line dark:border-line-dark">
-                            <p class="text-xl font-bold text-brand dark:text-brand-light">
-                                $349<span class="text-xs font-normal text-content-secondary dark:text-content-dark-secondary">/night</span>
-                            </p>
-                            <a href="{{ url_for('main.rooms') }}"
-                               class="px-4 py-2 text-sm font-medium text-white bg-brand hover:bg-brand-hover dark:bg-brand-light dark:hover:bg-brand-light-hover rounded-lg transition-all">
-                                Book Now
-                            </a>
-                        </div>
-                    </div>
-                </div>
+                {% for room in rooms %}
+                    {% include 'main/_room_card.html' %}
+                {% else %}
+                    <p class="col-span-full">No rooms are currently listed.</p>
+                {% endfor %}
             </div>
         </div>
     </section>
@@ -475,7 +357,7 @@
     // ===== Set minimum date for check-in to today =====
     (function() {
         try {
-            const today = new Date().toISOString().split('T')[0];
+            const today = '{{ hotel_today }}';
             const checkInInput = document.querySelector('input[name="check_in"]');
             const checkOutInput = document.querySelector('input[name="check_out"]');
 

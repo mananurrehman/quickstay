@@ -279,15 +279,25 @@ GRANT ALL PRIVILEGES ON DATABASE quickstay TO quickstay_user;
 ```
 **Step 6: Run database migrations**
 ```
-# Initialize migrations (first time only)
-flask db init
+flask --app run db upgrade
 
-# Generate migration files
-flask db migrate -m "Initial migration"
-
-# Apply migrations
-flask db upgrade
+# Optional sample inventory for an empty local development database
+FLASK_ENV=development flask --app run seed-rooms
 ```
+Use a database owned by your migration role. PostgreSQL needs the `btree_gist` extension.
+The migration enables it if permitted. Back up existing data first. Resolve overlapping
+active stays or invalid prices, capacities and date ranges before upgrading. Money
+values round to cents. Existing login cookies and reset codes will expire on upgrade.
+
+Each room record represents one physical room. Pending and confirmed stays block
+inventory until checkout, so another guest can arrive on the checkout date. Reservations
+confirm immediately in USD without online payment. Guests can cancel before check-in
+day. Set `HOTEL_TIMEZONE` to the property's IANA timezone (default `UTC`).
+Use a stable, random `SECRET_KEY` in production and configure SMTP for recovery.
+Recovery codes expire in ten minutes, allow five attempts and have a one-minute resend delay.
+
+Run `python -m pytest -q` for the local test suite.
+
 **Step 7: Run the application**
 ```
 python run.py

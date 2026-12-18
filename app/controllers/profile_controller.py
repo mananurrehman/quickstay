@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort
-from flask_login import login_required, current_user
+from flask_login import login_required, current_user, login_user
 from app.extensions import db
 
 profile = Blueprint('profile', __name__, url_prefix='/profile')
@@ -172,6 +172,7 @@ def delete_account():
         try:
             # Soft delete - deactivate account instead of hard delete
             current_user.is_active = False
+            current_user.clear_reset()
             db.session.commit()
 
             # Log out the user

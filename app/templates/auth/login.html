@@ -51,7 +51,7 @@
             {% endwith %}
 
             <!-- Login Form -->
-            <form method="POST" action="{{ url_for('auth.login') }}" id="login-form" class="space-y-5">
+            <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" id="login-form" class="space-y-5">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 <!-- Email/Username -->
@@ -76,7 +76,7 @@
                         <label for="password" class="block text-sm font-medium text-content-primary dark:text-content-dark-primary">
                             Password
                         </label>
-                        <a href="{{ url_for('auth.forgot_password') }}"
+                        <a href="{{ url_for('recovery.forgot_password') }}"
                            class="text-xs font-medium text-brand dark:text-brand-light hover:text-brand-hover dark:hover:text-brand transition-colors">
                             Forgot Password?
                         </a>
