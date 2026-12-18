@@ -6,7 +6,7 @@
 <section class="panel divide-y divide-line dark:divide-line-dark">
 {% for review in page.items %}
     <article class="p-5 space-y-3 break-words">
-        <p class="muted">Booking #{{ review.booking_id }} &middot; {{ review.created_at.date() }} &middot; {{ 'Hidden' if review.hidden else 'Visible' }}</p>
+        <p class="muted">Booking #{{ review.booking_id }} &middot; {{ review.created_at|localtime }} &middot; {{ 'Hidden' if review.hidden else 'Visible' }}</p>
         <h2 class="font-semibold">{{ review.room.name }} &middot; {{ review.rating }}/5</h2>
         <p class="whitespace-pre-wrap">{{ review.comment or 'Rating only' }}</p>
         <form method="post" action="{{ url_for('admin_dashboard.moderate', review_id=review.id) }}">

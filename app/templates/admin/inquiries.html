@@ -13,7 +13,7 @@
 <section class="space-y-4">
 {% for item in page.items %}
     <article class="panel p-6 space-y-3 break-words">
-        <p class="muted">#{{ item.id }} &middot; {{ item.created_at.strftime('%d %b %Y %H:%M') }} UTC &middot; {{ 'Closed' if item.closed else 'Open' }}</p>
+        <p class="muted">#{{ item.id }} &middot; {{ item.created_at|localtime }} &middot; {{ 'Closed' if item.closed else 'Open' }}</p>
         <h2 class="font-bold text-lg">{{ item.subject }}</h2>
         <p class="muted">{{ item.name }} &middot; {{ item.email }}</p>
         <p class="whitespace-pre-wrap">{{ item.message }}</p>

@@ -111,6 +111,14 @@
                 <!-- Right Side: Help -->
                 <div class="space-y-8">
 
+                    {% if config.HOTEL_ADDRESS or config.HOTEL_PHONE or config.HOTEL_EMAIL %}
+                    <section class="sheet space-y-3 break-words">
+                        <h2 class="text-xl font-semibold">Hotel details</h2>
+                        {% if config.HOTEL_ADDRESS %}<p>{{ config.HOTEL_ADDRESS }}</p>{% endif %}
+                        {% if config.HOTEL_PHONE %}<p><a class="arrow" href="tel:{{ config.HOTEL_PHONE }}">{{ config.HOTEL_PHONE }}</a></p>{% endif %}
+                        {% if config.HOTEL_EMAIL %}<p><a class="arrow" href="mailto:{{ config.HOTEL_EMAIL }}">{{ config.HOTEL_EMAIL }}</a></p>{% endif %}
+                    </section>
+                    {% endif %}
                     <!-- FAQ Shortcut -->
                     <div class="bg-bg-surface dark:bg-bg-dark-surface border border-line dark:border-line-dark rounded-xl p-6 space-y-4">
                         <div class="flex items-start space-x-4">

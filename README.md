@@ -51,7 +51,7 @@ A full-featured hotel booking web application built with Flask, PostgreSQL, and 
 - Create rooms, set rates and capacity, and move rooms into maintenance or archive them.
 - Search bookings by guest, room or booking number. Approve or reject pending bookings and cancel confirmed bookings before check-in.
 
-- Upload, replace or remove one photo per room. Use a still JPEG, PNG or WebP up to 5 MiB and 16 megapixels. Back up the uploads volume with the database.
+- Upload, replace or remove one cover and up to five additional photos per room. Use a still JPEG, PNG or WebP up to 5 MiB and 16 megapixels. Back up the uploads volume with the database.
 - Search customer accounts and block or restore access. Blocking revokes sessions and recovery codes. It does not cancel stays or reactivate self-deactivated accounts.
 - Use **Inbox** to search, reply to or close inquiries. A reply closes the inquiry. The retry button attempts up to ten unsent booking and contact emails.
 - Use **Reviews** to hide or restore verified comments. Only visible reviews count toward the room rating.

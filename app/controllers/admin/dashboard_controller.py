@@ -8,6 +8,7 @@ from app.models import Booking, Room, User, Inquiry, Review, Outbox
 from app.notifications import booking_notice, commit_notice, deliver
 from app.photos import save_photo, discard_photo
 from app.stays import price, today
+from . import reports
 
 admin_dashboard = Blueprint('admin_dashboard', __name__, url_prefix='/admin', cli_group='admin')
 TYPES = ('Standard', 'Deluxe', 'Premium', 'Family')
@@ -59,7 +60,18 @@ def dashboard():
                            occupied=occupied, value=value,
                            pending=Booking.query.filter_by(status='pending').count(),
                            unpriced=Room.query.filter_by(currency='USD').count(),
-                           recent=booking_query().order_by(Booking.id.desc()).limit(6).all())
+                           report=reports.period(),
+                           recent=booking_query().order_by(Booking.updated_at.desc(), Booking.id.desc()).limit(6).all())
+
+
+@admin_dashboard.get('/calendar')
+def calendar_view():
+    return render_template('admin/calendar.html', month=reports.calendar_month())
+
+
+@admin_dashboard.get('/occupancy.csv')
+def occupancy_csv():
+    return reports.summary_csv(reports.period())
 
 
 @admin_dashboard.get('/rooms')
@@ -113,19 +125,33 @@ def edit_room(room_id=None):
     room = query.first_or_404() if room_id else Room(status='available', max_guests=2)
     error = None
     if request.method == 'POST':
+        added = []
         try:
             if room.id and request.form.get('version') != str(room.updated_at):
                 raise ValueError('Another admin changed this room. Reload before saving.')
             old_photo = room.image
             validate_room(room, request.form)
+            existing = room.gallery or []
+            removed = [name for name in existing if name in request.form.getlist('remove_gallery')]
+            kept = [name for name in existing if name not in removed]
+            files = [upload for upload in request.files.getlist('gallery') if upload.filename]
+            if len(kept) + len(files) > 5:
+                raise ValueError('Choose up to five gallery photos in addition to the cover.')
+            for upload in files:
+                added.append(save_photo(upload))
+            room.gallery = kept + added
             photo = save_photo(request.files.get('photo'))
             if photo or request.form.get('remove_photo'):
                 room.image = photo or 'default_room.jpg'
         except OSError:
+            for filename in added:
+                discard_photo(filename)
             db.session.rollback()
             flash('Photo storage is unavailable. Your changes were not saved.', 'danger')
             return redirect(request.path, 303)
         except ValueError as exc:
+            for filename in added:
+                discard_photo(filename)
             db.session.rollback()
             error = str(exc)
         else:
@@ -133,9 +159,13 @@ def edit_room(room_id=None):
             try:
                 db.session.commit()
             except Exception:
+                for filename in added:
+                    discard_photo(filename)
                 db.session.rollback()
                 discard_photo(photo)
                 raise
+            for filename in removed:
+                discard_photo(filename)
             if old_photo != room.image:
                 discard_photo(old_photo)
             current_app.logger.info('Admin %s saved room %s', current_user.id, room.id)
@@ -148,6 +178,10 @@ def edit_room(room_id=None):
 @admin_dashboard.get('/bookings')
 def bookings():
     query = booking_query().join(User).join(Room, Booking.room_id == Room.id)
+    if request.args.get('night'):
+        day = reports.parse_day(request.args['night'])
+        query = query.filter(Booking.check_in_date <= day, Booking.check_out_date > day,
+                             Booking.status.in_(['pending', 'confirmed']))
     state = request.args.get('status')
     if state in BOOKING_STATES:
         query = query.filter(Booking.status == state)
@@ -158,6 +192,8 @@ def bookings():
         if term.isascii() and term.isdigit() and len(term) <= 10:
             matches.append(Booking.id == int(term))
         query = query.filter(or_(*matches))
+    if request.args.get('export') == 'csv':
+        return reports.reservations_csv(query)
     page = query.order_by(Booking.id.desc()).paginate(per_page=20)
     return render_template('admin/bookings.html', page=page, states=BOOKING_STATES)
 

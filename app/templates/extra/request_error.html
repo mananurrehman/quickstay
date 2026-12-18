@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}{{ error.name }}{% endblock %}
+{% block content %}
+<section class="max-w-xl mx-auto py-20 px-6">
+<p class="kicker">Error {{ error.code }}</p>
+<h1 class="display">{{ {400:'Check your request', 403:'Access restricted', 409:'Something changed', 413:'Upload too large'}[error.code] }}</h1>
+<p class="my-6">{{ 'Choose up to six photos of 5 MB each.' if error.code==413 else error.description }}</p>
+<div class="between"><a class="btn" href="/">Back to home</a><a class="arrow" href="/contact">Contact us &rarr;</a></div>
+</section>
+{% endblock %}

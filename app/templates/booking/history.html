@@ -2,16 +2,26 @@
 {% block title %}My bookings{% endblock %}
 {% block content %}
 <section class="max-w-3xl mx-auto px-5 py-14 space-y-5">
-    <h1 class="text-3xl font-bold">My bookings</h1>
+    <div class="between"><div><p class="kicker">Welcome, {{ current_user.first_name }}</p>
+    <h1 class="display">My bookings</h1></div><a href="/profile/" class="arrow">Manage profile &rarr;</a></div>
+    {% if groups.upcoming %}{% set next=groups.upcoming[0] %}
+    <a href="/bookings/{{ next.id }}" class="block bg-brand rounded-2xl text-white p-6">
+        <p class="text-sm">{{ 'Current stay' if next.check_in_date <= hotel_today else 'Next stay' }} &middot; {{ next.status|capitalize }}</p>
+        <div class="between mt-2"><strong class="text-2xl">{{ next.room.name }}</strong>
+        <span>{{ next.check_in_date|date_pk }} &rarr; {{ next.check_out_date|date_pk }}</span></div>
+    </a>{% endif %}
+    <nav class="tabline" aria-label="Filter bookings">{% for key,label in [('all','All'),('upcoming','Upcoming'),('completed','Completed'),('cancelled','Cancelled / rejected')] %}
+    <a href="?tab={{ key }}" {% if tab==key %}aria-current="page"{% endif %}>{{ label }} ({{ count if key=='all' else groups[key]|length }})</a>{% endfor %}</nav>
     {% for booking in bookings %}
-    <article class="rounded-xl p-6 border border-line dark:border-line-dark bg-bg-surface dark:bg-bg-dark-surface space-y-3">
+    <article id="booking-{{ booking.id }}" class="rounded-xl p-6 border border-line dark:border-line-dark bg-bg-surface dark:bg-bg-dark-surface space-y-3">
         <p class="text-sm text-brand dark:text-brand-light">#{{ booking.id }} &middot; {{ booking.status|capitalize }}</p>
         <h2 class="text-xl font-semibold">{{ booking.room.name }}</h2>
-        <p>{{ booking.check_in_date }} &middot; {{ booking.check_out_date }} &middot; Guests {{ booking.guests_count }}</p>
+        <p>{{ booking.check_in_date|date_pk }} &middot; {{ booking.check_out_date|date_pk }} &middot; Guests {{ booking.guests_count }}</p>
         <p class="font-semibold">{{ booking.total_price|money(booking.currency) }} total</p>
         {% if booking.status == 'rejected' and booking.rejection_reason %}
         <p>Reason &middot; {{ booking.rejection_reason }}</p>
         {% endif %}
+        <a class="arrow" href="/bookings/{{ booking.id }}">Details and receipt &rarr;</a>
         {% if booking.review %}
         <p>Your rating &middot; {{ booking.review.rating }}/5{% if booking.review.hidden %} (hidden){% endif %}</p>
         {% elif booking.status == 'confirmed' and booking.check_out_date <= hotel_today %}
@@ -19,17 +29,17 @@
             <summary class="cursor-pointer font-semibold text-brand dark:text-brand-light">Review your stay</summary>
             <form method="post" class="space-y-3 mt-4" action="{{ url_for('booking.review',booking_id=booking.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label>Rating
-                    <select required name="rating" class="rounded-lg p-2 bg-bg-main dark:bg-bg-dark-main">
-                        <option value="">Choose a score</option>
-                        {% for n in [5,4,3,2,1] %}<option value="{{ n }}">{{ n }} / 5</option>{% endfor %}
-                    </select>
-                </label>
+                <fieldset class="stars">
+                    <legend>Rate your stay</legend>
+                    {% for n in range(1,6) %}
+                    <label><input type="radio" name="rating" required value="{{ n }}" aria-label="{{ n }} out of 5"><span aria-hidden="true">&#9733;</span></label>
+                    {% endfor %}
+                </fieldset>
                 <label class="block">Public comment (optional)
                     <textarea class="w-full rounded-lg p-3 bg-bg-main dark:bg-bg-dark-main" rows="3" name="comment" maxlength="1500"></textarea>
                 </label>
                 <p class="text-sm">One public review per stay. Your name and email will stay private.</p>
-                <button class="bg-brand rounded-lg p-3 text-white">Publish review</button>
+                <button data-confirm="Publish this rating and comment on the room page?" class="bg-brand rounded-lg p-3 text-white">Publish review</button>
             </form>
         </details>
         {% endif %}
@@ -45,7 +55,7 @@
         {% endif %}
     </article>
     {% else %}
-    <p>You have no reservations yet.</p>
+    <p>No reservations in this view.</p>
     {% endfor %}
     <a class="inline-block text-brand dark:text-brand-light" href="{{ url_for('main.rooms') }}">Browse rooms &rarr;</a>
 </section>

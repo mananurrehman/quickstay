@@ -33,6 +33,9 @@ services:
       DATABASE_URL: postgresql://quickstay:${DB_PASSWORD}@db:5432/quickstay
       SECRET_KEY: ${SECRET_KEY:?Missing local secret}
       HOTEL_TIMEZONE: Asia/Karachi
+      HOTEL_PHONE: ${HOTEL_PHONE:-}
+      HOTEL_ADDRESS: ${HOTEL_ADDRESS:-}
+      HOTEL_EMAIL: ${HOTEL_EMAIL:-}
       PYTHONDONTWRITEBYTECODE: "1"
       FLASK_APP: local_server
     restart: unless-stopped

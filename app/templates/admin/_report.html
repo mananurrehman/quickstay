@@ -1,0 +1,44 @@
+<section class="panel p-5 space-y-5">
+<div class="between">
+    <h2 class="font-semibold text-xl">Stay performance</h2>
+    <a class="link" href="{{ url_for('admin_dashboard.occupancy_csv',date=report.start,span=report.span) }}">Download report &darr;</a>
+</div>
+<form class="flex flex-wrap items-end gap-3">
+    <label>Start date<input type="date" name="date" value="{{ report.start }}" required></label>
+    <label>Period<select name="span">{% for key,title in [('day','Day'),('week','7 days'),('month','Calendar month')] %}
+    <option value="{{ key }}" {{ 'selected' if report.span==key }}>{{ title }}</option>{% endfor %}</select></label>
+    <button class="action">Update</button>
+</form>
+<div class="between">
+    <div><p class="dim">Occupied room nights</p><b>{{ report.nights }}</b></div>
+    <div><p class="dim">Occupancy</p><b>{{ (100 * report.nights / ((report.rooms or 1) * report.rows|length))|round(1) }}%</b></div>
+    <div><p class="dim">Confirmed arrivals</p><b>{{ report.arrivals }}</b></div>
+    <div><p class="dim">Stay value</p><b>{{ report.value|money }}</b></div>
+</div>
+<div class="tabline" id="metrics">
+    {% for metric,label in [('occupied','Occupancy'),('arrivals','Arrivals'),('value','PKR value')] %}
+    <button type="button" data-metric="{{ metric }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
+    {% endfor %}
+</div>
+<div class="bars">{% for row in report.rows %}
+<a href="{{ url_for('admin_dashboard.bookings',night=row.day) }}" data-day="{{ row.day|date_pk }}" data-occupied="{{ row.occupied }}" data-arrivals="{{ row.arrivals }}" data-value="{{ row.value }}" aria-label="{{ row.day|date_pk }} &middot; {{ row.occupied }} rooms &middot; {{ row.arrivals }} arrivals &middot; {{ row.value|money }}">
+    <span style="height:{{ 100 * row.occupied / (report.rooms or 1) }}%"></span><small>{{ row.day.day }}</small>
+</a>{% endfor %}</div>
+<p id="readout" aria-live="polite" class="font-semibold text-sm">{{ report.start|date_pk }} &ndash; {{ report.end|date_pk }}</p>
+<p class="dim">Select a night to manage reservations. Occupancy uses confirmed nights divided by total room nights in the current inventory, including offline rooms. PKR value allocates the agreed booking price across nights and excludes USD stays.</p>
+</section>
+<script>
+const bars = Array.from(document.querySelectorAll('.bars a'));
+const metrics = document.querySelectorAll('#metrics button');
+function showDay(bar){
+    document.querySelector('#readout').textContent=bar.getAttribute('aria-label');
+}
+bars.forEach(bar=>{bar.onfocus=bar.onmouseenter=()=>showDay(bar)});
+metrics.forEach(btn=>btn.onclick=()=>{
+    const key=btn.dataset.metric;
+    metrics.forEach(el=>el.setAttribute('aria-pressed',String(el===btn)));
+    const maximum=key==='value'?Math.max(1,...bars.map(b=>Number(b.dataset.value))):{{ report.rooms or 1 }};
+    bars.forEach(bar=>bar.firstElementChild.style.height=100*Number(bar.dataset[key])/maximum+'%');
+    showDay(bars[0]);
+});
+</script>

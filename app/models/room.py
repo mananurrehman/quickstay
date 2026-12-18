@@ -25,6 +25,7 @@ class Room(db.Model):
     amenities = db.Column(db.Text, nullable=True)  # "WiFi,TV,AC etc"
 
     # Image
+    gallery = db.Column(db.JSON)
     image = db.Column(db.String(256), nullable=True, default='default_room.jpg')
 
     # Status

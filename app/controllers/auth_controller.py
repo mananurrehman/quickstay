@@ -5,7 +5,7 @@ from app.models.user import User
 from app.utils import (
     validate_email, 
     validate_password, 
-    validate_phone, 
+    normalize_phone,
     validate_username,
     send_welcome_email,
 )
@@ -52,11 +52,11 @@ def register():
                 errors.append(msg)
             
             # Phone validation (optional)
-            is_valid, msg = validate_phone(phone)
-            if not is_valid:
-                errors.append(msg)
-            
-            # Password validation
+            try:
+                phone = normalize_phone(phone)
+            except ValueError as error:
+                errors.append(str(error))
+
             is_valid, msg = validate_password(password)
             if not is_valid:
                 errors.append(msg)

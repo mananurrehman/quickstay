@@ -5,6 +5,9 @@ load_dotenv()
 
 class Config:
     HOTEL_TIMEZONE = os.getenv('HOTEL_TIMEZONE', 'Asia/Karachi')
+    HOTEL_ADDRESS = os.getenv("HOTEL_ADDRESS", "")
+    HOTEL_PHONE = os.getenv("HOTEL_PHONE", "")
+    HOTEL_EMAIL = os.getenv("HOTEL_EMAIL", "")
     # Security
     SECRET_KEY = os.getenv('SECRET_KEY')
 
@@ -12,7 +15,7 @@ class Config:
     SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    MAX_CONTENT_LENGTH = 6 * 1024 * 1024
+    MAX_CONTENT_LENGTH = 31 * 1024 * 1024
     CONTACT_INBOX = os.getenv('CONTACT_INBOX') or os.getenv('MAIL_USERNAME')
 
     # Mail 

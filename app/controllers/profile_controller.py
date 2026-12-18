@@ -1,3 +1,4 @@
+from app.utils import normalize_phone
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort
 from flask_login import login_required, current_user, login_user
 from app.extensions import db
@@ -35,8 +36,8 @@ def edit():
             # First name validation
             if not first_name:
                 errors.append('First name is required.')
-            elif len(first_name) < 3:
-                errors.append('First name must be at least 3 characters.')
+            elif len(first_name) < 2:
+                errors.append('First name must be at least 2 characters.')
             elif len(first_name) > 50:
                 errors.append('First name must not exceed 50 characters.')
 
@@ -44,11 +45,10 @@ def edit():
             if last_name and len(last_name) > 60:
                 errors.append('Last name must not exceed 60 characters.')
 
-            # Phone validation 
-            if phone:
-                import re
-                if not re.match(r'^[+]?[\d\s\-()]{7,20}$', phone):
-                    errors.append('Please enter a valid phone number.')
+            try:
+                phone = normalize_phone(phone)
+            except ValueError as error:
+                errors.append(str(error))
 
             # If there are errors, flash them and return
             if errors:
@@ -207,6 +207,11 @@ def export_data():
                 'email': current_user.email,
                 'phone': current_user.phone
             },
+            'bookings': [{'id': b.id, 'room': b.room.name, 'check_in': str(b.check_in_date),
+                          'check_out': str(b.check_out_date), 'guests': b.guests_count, 'status': b.status,
+                          'currency': b.currency, 'total': str(b.total_price)} for b in current_user.bookings],
+            'reviews': [{'rating': r.rating, 'comment': r.comment, 'booking': r.booking_id}
+                        for r in current_user.reviews],
             'account_info': {
                 'role': current_user.role,
                 'is_active': current_user.is_active,
