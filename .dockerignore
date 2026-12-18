@@ -43,3 +43,6 @@ Thumbs.db
 
 .venv/
 updations.txt
+
+.env.local
+.local-logins

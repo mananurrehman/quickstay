@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Config:
-    HOTEL_TIMEZONE = os.getenv('HOTEL_TIMEZONE', 'UTC')
+    HOTEL_TIMEZONE = os.getenv('HOTEL_TIMEZONE', 'Asia/Karachi')
     # Security
     SECRET_KEY = os.getenv('SECRET_KEY')
 

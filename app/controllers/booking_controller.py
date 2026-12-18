@@ -25,13 +25,15 @@ def details(room, error=None, status=200):
 
 @booking.get('/rooms/<int:room_id>')
 def room(room_id):
-    return details(Room.query.filter_by(id=room_id, status='available').first_or_404())
+    return details(Room.query.filter_by(id=room_id, status='available', currency='PKR').first_or_404())
 
 
 @booking.post('/rooms/<int:room_id>')
 @login_required
 def reserve(room_id):
     room = Room.query.filter_by(id=room_id).with_for_update().first_or_404()
+    if room.currency != 'PKR':
+        abort(404)
     try:
         start, end, guests = stay(request.form)
         if guests > room.max_guests:

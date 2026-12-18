@@ -5,10 +5,13 @@
     <h1 class="text-3xl font-bold">My bookings</h1>
     {% for booking in bookings %}
     <article class="rounded-xl p-6 border border-line dark:border-line-dark bg-bg-surface dark:bg-bg-dark-surface space-y-3">
-        <p class="text-sm text-brand dark:text-brand-light">#{{ booking.id }} ? {{ booking.status|capitalize }}</p>
+        <p class="text-sm text-brand dark:text-brand-light">#{{ booking.id }} &middot; {{ booking.status|capitalize }}</p>
         <h2 class="text-xl font-semibold">{{ booking.room.name }}</h2>
-        <p>{{ booking.check_in_date }} ? {{ booking.check_out_date }} ? Guests {{ booking.guests_count }}</p>
-        <p class="font-semibold">${{ booking.total_price }} USD total</p>
+        <p>{{ booking.check_in_date }} &middot; {{ booking.check_out_date }} &middot; Guests {{ booking.guests_count }}</p>
+        <p class="font-semibold">{{ booking.total_price|money(booking.currency) }} total</p>
+        {% if booking.status == 'rejected' and booking.rejection_reason %}
+        <p>Reason &middot; {{ booking.rejection_reason }}</p>
+        {% endif %}
         {% if booking.can_cancel() %}
         <details>
             <summary class="cursor-pointer text-red-600 dark:text-red-400">Cancel reservation</summary>
@@ -23,6 +26,6 @@
     {% else %}
     <p>You have no reservations yet.</p>
     {% endfor %}
-    <a class="inline-block text-brand dark:text-brand-light" href="{{ url_for('main.rooms') }}">Browse rooms ?</a>
+    <a class="inline-block text-brand dark:text-brand-light" href="{{ url_for('main.rooms') }}">Browse rooms &rarr;</a>
 </section>
 {% endblock %}

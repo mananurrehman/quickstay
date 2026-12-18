@@ -1,0 +1,30 @@
+<section class="panel divide-y divide-line dark:divide-line-dark">
+{% for stay in items %}
+<article class="p-5">
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 break-words">
+        <div><h2 class="font-semibold">#{{ stay.id }} &middot; {{ stay.user.get_full_name() }}</h2>
+        <p class="muted">{{ stay.user.email }}</p></div>
+        <div><p>{{ stay.room.name }} &middot; Guests {{ stay.guests_count }}</p>
+        <p class="muted">{{ stay.check_in_date }} &rarr; {{ stay.check_out_date }}</p></div>
+        <div class="lg:text-right"><p class="font-semibold">{{ stay.total_price|money(stay.currency) }}</p>
+        <p class="muted">{{ stay.status|capitalize }}</p></div>
+    </div>
+    {% if stay.rejection_reason %}<p class="mt-3 break-words">{{ stay.rejection_reason }}</p>{% endif %}
+    {% if active == 'bookings' and (stay.status == 'pending' or stay.can_cancel()) %}
+    <details class="mt-3">
+        <summary class="link cursor-pointer">Manage booking #{{ stay.id }}</summary>
+        <form method="post" action="{{ url_for('admin_dashboard.decide',booking_id=stay.id) }}" class="flex flex-wrap gap-3 mt-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if stay.status == 'pending' %}
+                {% if stay.check_in_date >= hotel_today %}<button class="action" name="action" value="approve" formnovalidate>Approve</button>{% endif %}
+                <input class="flex-1" name="reason" required maxlength="500" aria-label="Rejection reason" placeholder="Reason shown to guest if rejected">
+                <button class="text-red-600 dark:text-red-400 font-semibold" name="action" value="reject">Reject</button>
+            {% else %}
+                <button class="text-red-600 dark:text-red-400 font-semibold" name="action" value="cancel">Confirm cancellation and release room</button>
+            {% endif %}
+        </form>
+    </details>
+    {% endif %}
+</article>
+{% else %}<p class="p-6">No bookings match this view.</p>{% endfor %}
+</section>
