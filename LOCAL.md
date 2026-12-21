@@ -1,78 +1,247 @@
-# QuickStay on WSL
+# Deploy QuickStay locally with Docker on WSL or Linux
 
-Open http://localhost:5000 and http://localhost:8025 for the captured test inbox.
-Only the web app and inbox publish ports, both on loopback. Use test data only.
-On the original WSL checkout only, display the local demo logins with `cat .local-logins`.
-These passwords are the initial values and will change if you use password recovery.
+Use this guide to run a private preview on your computer. All commands run in
+**Ubuntu Bash**, from the repository root. Run one block at a time and check
+the result before continuing. No Supabase account, cloud database, host Python,
+SMTP account or active pipeline is required.
 
-## First run on a fresh WSL checkout
+| Service | What it runs | Where to access it |
+| --- | --- | --- |
+| web | Flask on Python 3.11, with automatic migrations and reload | [QuickStay](http://localhost:5000) |
+| db | PostgreSQL 15 with a persistent data volume | Inside Compose at `db:5432` |
+| mail | Mailpit captures outgoing messages, including verification codes | [Local inbox](http://localhost:8025) |
 
-Skip this section for an existing installation. From the project root, with Docker
-Compose running, generate local secrets once and start the services.
+The two browser ports bind to loopback. Keep this setup private. Anyone with
+access to the inbox can see verification codes. Use fictional guest data.
+The Flask development server and captured email are for local testing only.
+
+## 1. Check Docker and open the project
+
+On Windows, start Docker Desktop with its WSL 2 engine and enable integration
+for Ubuntu if you use Desktop. If Docker Engine already runs inside Ubuntu,
+keep using that engine. Switching engines can make existing volumes appear missing.
+On Linux, start your Docker service. Install [Docker with Compose](https://docs.docker.com/get-docker/)
+if needed. Use a recent Compose plugin that supports inline Dockerfiles and `--wait`.
 
 ```bash
-(umask 077; set -C; printf 'DB_PASSWORD=%s\nSECRET_KEY=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -hex 32)" > .env.local)
+cd ~/finalizing_projects/quickstay
+pwd
+git status -sb
+docker version
+docker compose version
+docker info >/dev/null && echo "Docker is reachable"
+openssl version
+ls compose.local.yaml local_server.py requirements.txt
+```
+
+For a new machine, clone the repository first and adjust the path above.
+The first build needs internet access for images and Python dependencies.
+Use `compose.local.yaml` explicitly throughout. Bare `docker compose up`
+selects a different configuration.
+
+## 2. Choose your path before creating secrets
+
+```bash
+ls -la .env.local
+docker volume ls --filter label=com.docker.compose.project=quickstay-local
+docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+```
+
+- **Existing checkout** with `.env.local` and volumes: keep the file and volumes.
+  Skip secret generation. If already running, go to step 3 and then step 5.
+  Before upgrading existing data, take the backup in step 9.
+- **Existing volumes but missing file**: stop here and recover the original
+  `.env.local` from your private backup. Changing the environment variable
+  does not change a password in an initialized PostgreSQL volume.
+- **Fresh install**: a missing file and no matching volumes are expected.
+  Run the following block once if the file is absent. If you brought your
+  own valid file, use it as is.
+
+```bash
+(
+  set -eC
+  umask 077
+  db_password=$(openssl rand -hex 24)
+  secret_key=$(openssl rand -hex 32)
+  printf 'DB_PASSWORD=%s\nSECRET_KEY=%s\n' "$db_password" "$secret_key" > .env.local
+)
+```
+
+The first value goes into a database URL. Hex avoids URL delimiter issues.
+The second signs browser sessions. Keep both private and stable.
+
+## 3. Prepare the checkout and validate the configuration
+
+```bash
+chmod 600 .env.local
+git check-ignore -v .env.local
 mkdir -p app/static/images/rooms/uploads
-docker compose --env-file .env.local -f compose.local.yaml up -d --build --wait
-docker compose --env-file .env.local -f compose.local.yaml exec -u root web chown quickstay:quickstay /srv/app/static/images/rooms/uploads
-docker compose --env-file .env.local -f compose.local.yaml exec web flask seed-rooms
+qs() { docker compose --env-file .env.local -f compose.local.yaml "$@"; }
+qs config -q && echo "Compose configuration OK"
 ```
 
-Register your own account at http://localhost:5000/auth/register. Replace the example
-email below with that account to promote it. Demo credentials and data stay local.
+Define `qs` again whenever you open a new Bash terminal. It passes the same
+two file options every time. Check that Git reports an ignore rule. Avoid
+printing the full Compose configuration because it can contain secrets.
+If you exported `DB_PASSWORD` or `SECRET_KEY` in this shell for another
+project, unset them first so the local file supplies the values.
+
+## 4. Build and start
 
 ```bash
-docker compose --env-file .env.local -f compose.local.yaml exec web flask admin promote admin@example.test
+time qs up -d --build --wait
+qs ps
 ```
 
-## Stop and start
+Compose builds the web image, starts PostgreSQL and Mailpit, waits for the
+database, then runs `flask db upgrade` before serving requests. The first
+build may take several minutes. Expect healthy web and db containers and a
+running mail container. Record the real elapsed time for comparison later.
+
+On a fresh volume, grant the application user ownership of the upload directory.
 
 ```bash
-docker compose --env-file .env.local -f compose.local.yaml stop
-docker compose --env-file .env.local -f compose.local.yaml up -d --wait
+qs exec -u root web chown quickstay:quickstay /srv/app/static/images/rooms/uploads
+qs exec web test -w /srv/app/static/images/rooms/uploads && echo "Uploads writable"
 ```
 
-Keep Docker running. The database and uploads live in named Docker volumes.
-Keep .env.local private and keep the original database password. Do not use
-`down -v` unless you intend to delete the local data. Mailpit is temporary.
-The app mounts the current checkout and reloads Python changes. Restart the web
-service after adding migrations. Use `up -d --build --wait` for dependency changes.
-
-## Inspect
+## 5. Verify the services and inventory
 
 ```bash
-docker compose --env-file .env.local -f compose.local.yaml ps
-docker compose --env-file .env.local -f compose.local.yaml logs --tail=60 web
-docker compose --env-file .env.local -f compose.local.yaml exec db psql -U quickstay -d quickstay
+qs ps
+qs exec web flask db current
+qs exec db psql -U quickstay -d quickstay -c 'SELECT count(*) AS rooms FROM rooms;'
+curl -fsS -o /dev/null -w 'Rooms HTTP %{http_code}\n' http://localhost:5000/rooms
+curl -fsS -o /dev/null -w 'Inbox HTTP %{http_code}\n' http://localhost:8025/
 ```
 
-## Trying guest services
-
-- Sign in as the guest and open My bookings. On the original preview database, booking #4 is a completed sample stay you can review.
-- Open a room in Admin > Rooms to upload or remove its cover photo. Uploaded images live in the Docker uploads volume.
-- In Admin > Customers, block or unblock a demo customer. Blocking signs them out and preserves reservations.
-- Submit a message at /contact and reply from Admin > Inbox. Inspect the email at http://localhost:8025. All preview mail stays in Mailpit.
-- Admin > Reviews controls visibility. Hiding a review also removes its rating from the average.
-
-## Phase 4 preview
-
-Run the build again after checking out this version. The new image includes ReportLab, Pillow and phone number validation. The web service applies the gallery migration at startup.
+Look for `(head)` and two HTTP 200 responses. If the count is zero and you
+want the sample inventory, run the next command once. Skip it for existing rooms.
 
 ```bash
-docker compose --env-file .env.local -f compose.local.yaml up -d --build --wait
+qs exec web flask seed-rooms
 ```
 
-Optional public hotel details are read from `HOTEL_ADDRESS`, `HOTEL_PHONE` and `HOTEL_EMAIL` in .env.local. Set these to details guests may see. Run the command above again after editing them. Leave the fields empty to display the contact form alone.
+Open [Rooms](http://localhost:5000/rooms). The three samples are Courtyard
+Queen, Garden Terrace and Family Loft. The seed command refuses to overwrite
+existing inventory. It creates no users or reservations.
 
-- Guests can browse dates, enlarge photos, see the total and download their own PDF from **My bookings**. Receipts record the agreed booking amount. No payments are collected.
-- Use **Admin > Rooms** to upload a cover and up to five additional photos. The seed rooms use illustrative photos. Replace them with property photos for real use.
-- **Admin > Calendar** links each date to pending and confirmed reservations occupying that night. A check-out date is excluded.
-- **Overview** shows a day, seven days starting at the selected date, or the containing calendar month. The chart and report CSV allocate confirmed PKR bookings by night. The full confirmed booking total at the top of the dashboard covers current and future stays and does not change with the chart filters.
-- Occupancy uses the current room count for all dates, including offline rooms. Historical inventory changes are not tracked. **Bookings > Export CSV** respects the selected filters and excludes customer contact details.
-- Local image credits are listed in app/static/images/rooms/demo/sources.txt. The original demo room names and IDs remain in PostgreSQL.
+## 6. Create the first administrator
 
-## Account verification and audit history
+1. Open [registration](http://localhost:5000/auth/register) in a normal window.
+   Use a unique test account such as `admin@example.test`.
+2. Keep that tab open. Read the verification code in [Mailpit](http://localhost:8025)
+   in a second tab. Enter it in the original tab to finish registration.
+3. Substitute your verified address below. Confirm only the intended account.
 
-Rebuild after Phase 5A using the command above. Register at http://localhost:5000/auth/register and read the code at http://localhost:8025. Enter it in the original browser tab. Existing accounts do not need to register again.
+```bash
+qs exec web flask admin promote admin@example.test
+```
 
-Visit http://localhost:5000/admin/audit as an admin to review changes. Finish verification before promoting a new account. Promotion ends the previous login session. The preview uses HTTP and private Mailpit SMTP without production credentials.
+4. Sign in again after promotion and open the [dashboard](http://localhost:5000/admin/dashboard).
+5. In a private window, register and verify a second account for guest testing.
+   Leave that account as a guest.
+
+Existing administrators can sign in directly. On the original WSL preview,
+`.local-logins` may contain initial demo credentials. Keep that file private.
+Use password recovery through Mailpit if a password has changed.
+
+## 7. Perform a manual acceptance test
+
+| Check | Expected result |
+| --- | --- |
+| Search as the guest for two available future nights at Courtyard Queen | At the original PKR 8,500 nightly rate the total is PKR 17,000 |
+| Reserve the room and open My bookings | Confirmed stay and downloadable PDF with matching dates and amount |
+| Search again for the same room and dates | Overlapping nights are unavailable |
+| Open the admin calendar | Both booked nights are highlighted. Checkout day is free unless another stay starts then |
+| Check admin bookings and export CSV | The reservation and amount match the guest view |
+| Open the dashboard from the guest window | Guest access is denied or redirected |
+| Add an extra photo to a sample room in Admin > Rooms | The guest can see it after a refresh |
+| Send a test contact inquiry and reply from Admin > Inbox | The reply arrives in Mailpit |
+| Check Admin > Audit | Administrative changes appear in the history |
+
+Keep the test reservation and photo until step 8. The [README screenshots](README.md#-screenshots)
+show illustrative data. Your totals, dates and occupancy depend on your own bookings.
+
+## 8. Measure and verify persistence
+
+```bash
+docker stats --no-stream $(qs ps -q)
+for run in 1 2 3 4 5; do
+  curl -fsS -o /dev/null -w 'HTTP %{http_code} in %{time_total}s\n' http://localhost:5000/rooms
+done
+qs stop
+time qs up -d --wait
+qs ps
+```
+
+Compare warm startup time with step 4. Record the five response times, memory
+and CPU on the same machine. These are local observations, not a load test.
+Reopen the booking and uploaded photo. Both should remain. Cancel the future
+test stay as the guest and check the calendar again. Mailpit messages are temporary.
+
+## 9. Back up before upgrades
+
+Pause edits and bookings while taking both backups. Run with the stack up.
+Keep these files outside Git and protect them like the database.
+
+```bash
+(
+  set -e
+  umask 077
+  dest="$HOME/quickstay-backups/$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$dest"
+  qs exec -T db pg_dump -U quickstay -Fc quickstay > "$dest/quickstay.dump"
+  qs exec -T web tar -czf - -C /srv/app/static/images/rooms/uploads . > "$dest/uploads.tar.gz"
+  qs exec -T db pg_restore -l < "$dest/quickstay.dump" >/dev/null
+  tar -tzf "$dest/uploads.tar.gz" >/dev/null
+  echo "Archive listings verified in $dest"
+)
+```
+
+Store the matching secrets separately in a password manager. Listing archives
+checks readability. Test a full restore in a separate database and uploads
+volume before relying on a backup for recovery.
+
+## 10. Daily operations and troubleshooting
+
+```bash
+qs logs --tail=60 web db mail
+qs stop
+qs up -d --wait
+```
+
+Use `qs restart web` after adding migrations. For dependency or environment
+changes run `qs up -d --build --wait`. Source files mount from your checkout.
+Optional `HOTEL_ADDRESS`, `HOTEL_PHONE` and `HOTEL_EMAIL` in `.env.local`
+appear publicly on the contact page. The timezone is Asia/Karachi.
+
+`qs down` removes containers and the network while preserving named volumes.
+**Avoid `down -v` and volume pruning**. The `quickstay-local_postgres` and
+`quickstay-local_uploads` volumes hold the database and uploaded photos.
+
+| Symptom | Action |
+| --- | --- |
+| Docker cannot connect | Start the selected engine and confirm `docker info` works inside Ubuntu |
+| Unknown `dockerfile_inline` or `--wait` | Update the Compose plugin and run `qs config -q` again |
+| Port already allocated | Inspect `docker ps`. Reuse the running preview or change only the host port in the matching loopback mapping and browser URL |
+| Web keeps restarting | Read `qs logs --tail=100 web db`. Check the original password and migration errors before retrying |
+| Upload permission denied | Repeat the ownership and write checks in step 4 |
+| Verification email missing | Check `qs ps`, the recipient in Mailpit and the web logs. Request a fresh code after the cooldown |
+| Windows browser cannot connect | Test with curl in WSL, try 127.0.0.1 in the browser and check WSL localhost forwarding |
+
+## Before enabling automation
+
+Confirm the tests above pass, backups are readable and secrets are ignored.
+Review the pipeline targets and credentials separately. Jenkins has a pause
+guard and the existing deployment configuration targets other infrastructure.
+A local Docker success does not verify remote deployment. No pipeline changes
+are needed to run this guide.
+
+## Additional checks for the existing preview
+
+- On the original preview database, try reviewing completed sample stay #4 if it is still present. Hiding a review in Admin > Reviews removes it from the rating average.
+- Blocking a test customer in Admin > Customers ends their session and preserves their reservations. Unblock them after testing.
+- Each room supports a cover and up to five additional images. See [demo image credits](app/static/images/rooms/demo/sources.txt). PDF receipts document agreed amounts. The app does not collect payments.
+- Compare the overview chart with its CSV for a day, seven days or a calendar month. Confirmed PKR amounts are allocated by night. The overall current and future confirmed total stays independent of chart filters.
+- Occupancy uses the current room count, including offline rooms, even for historical dates. Booking CSV exports follow active filters and omit guest contact details.

@@ -64,7 +64,7 @@ Set `CONTACT_INBOX` to the hotel's support email. It defaults to `MAIL_USERNAME`
 
 ### DevOps & CI/CD
 - 🐳 **Docker** — Multi-stage Dockerfile with Docker Compose
-- 🔄 **Jenkins Pipeline** — Automated CI/CD with auto-deploy
+- 🔄 **Jenkins Pipeline** — Staging deployment (paused in Jenkinsfile)
 - 🔍 **SonarQube** — Code quality analysis
 - 🛡️ **Trivy** — Container security scanning
 - 🔎 **OWASP** — Dependency vulnerability check
@@ -163,7 +163,7 @@ QuickStay/
 
 ### For Docker Deployment (Recommended)
 - [Docker](https://docs.docker.com/get-docker/) (v20+)
-- [Docker Compose](https://docs.docker.com/compose/install/) (v2+)
+- [Docker Compose](https://docs.docker.com/compose/install/) (recent plugin with inline Dockerfile and --wait support)
 - Git
 
 ### For Manual Setup
@@ -184,7 +184,9 @@ QuickStay/
 
 ### Option 1: Docker Deployment (Recommended)
 
-Follow [LOCAL.md](LOCAL.md) for the WSL preview with PostgreSQL and Mailpit on loopback. The production container has separate requirements under Deployment.
+Follow the [step-by-step Docker guide for WSL and Linux](LOCAL.md) to start Flask, PostgreSQL and Mailpit on your computer. It covers fresh installs, existing data, admin access, performance checks and backups. No cloud account is required.
+
+Open [QuickStay](http://localhost:5000) and the [test inbox](http://localhost:8025) after startup. Use the local Compose file described in the guide. Production settings are separate.
 
 ### Option 2: Manual Setup
 **Step 1: Clone the repository**
@@ -356,6 +358,9 @@ flask db downgrade
 flask db history
 ```
 ## 🔄 CI/CD Pipeline
+
+The guard at the top of [Jenkinsfile](Jenkinsfile) stops the pipeline before deployment. The diagram below describes the intended workflow when enabled. Local Docker testing runs independently.
+
 #### Pipeline Architecture
 ```
 GitHub Push
@@ -390,7 +395,7 @@ Jenkins (Poll SCM - every 5 mins)
 | SonarQube Token | Secret Text | SonarQube authentication |
 
 #### Pipeline Trigger
-The pipeline uses Poll SCM to check for new commits:
+When enabled, Jenkins polls for new commits on this schedule.
 ```
 Schedule: H/5 * * * *  (every 5 minutes)
 ```
@@ -420,31 +425,42 @@ Before each release run `pip-audit` against a clean install, `python -m bandit -
 
 ## 📸 Screenshots
 
-#### Home
-![Home Screenshot](app/static/images/Home.png)
+These screenshots show the [local Docker deployment](LOCAL.md) with sample rooms and fictional reservations. A fresh installation starts with empty booking history.
 
-#### Rooms 
-![Rooms](app/static/images/Rooms.png)
+### Guest experience
 
-#### About
-![About](app/static/images/About.png)
+![Home page with stay dates and guest search](docs/screenshots/home.jpg)
 
-#### Contact
-![Contact](app/static/images/Contact.png)
+| Room search and nightly PKR rates | Room details and availability |
+| --- | --- |
+| ![Available rooms](docs/screenshots/rooms.jpg) | ![Courtyard Queen](docs/screenshots/room.jpg) |
 
-#### FAQ
-![FAQ](app/static/images/FAQ.png)
+![Guest booking history and upcoming stays](docs/screenshots/stays.jpg)
 
-#### Login
-![Login](app/static/images/Login.png)
+### Hotel administration
 
-#### Register
-![Register](app/static/images/Register.png)
+![Hotel overview with occupancy and PKR totals](docs/screenshots/dashboard.jpg)
 
-#### Forgot-Password
-![Forgot-Password](app/static/images/Forgot-Password.png)
+![Reservation calendar with confirmed nights highlighted](docs/screenshots/calendar.jpg)
 
+| Room inventory | Booking management |
+| --- | --- |
+| ![Room inventory](docs/screenshots/inventory.jpg) | ![Reservations](docs/screenshots/bookings.jpg) |
 
+<details>
+<summary>Account screens and guest information</summary>
+
+| Sign in | Create an account |
+| --- | --- |
+| ![Sign in](docs/screenshots/login.jpg) | ![Registration](docs/screenshots/register.jpg) |
+| **Password recovery** | **About the hotel** |
+| ![Recovery](docs/screenshots/recovery.jpg) | ![About](docs/screenshots/about.jpg) |
+| **Contact** | **Frequently asked questions** |
+| ![Contact](docs/screenshots/contact.jpg) | ![FAQ](docs/screenshots/faq.jpg) |
+
+</details>
+
+---
 
 ## 🤝 Contributing
 1. Fork the repository
